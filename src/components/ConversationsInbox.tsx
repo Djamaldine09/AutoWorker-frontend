@@ -1,9 +1,10 @@
-import { Bot, MessageCircle, UserRound } from 'lucide-react';
+import { Bot, CheckCircle2, MessageCircle, PauseCircle, PlayCircle, UserRound } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Conversation, ConversationStatus } from '../services/api';
 
 interface ConversationsInboxProps {
   conversations: Conversation[];
+  onStatusChange: (conversationId: string, status: ConversationStatus) => void;
 }
 
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
@@ -23,7 +24,7 @@ const statusClasses: Record<ConversationStatus, string> = {
   closed: 'bg-slate-100 text-slate-600',
 };
 
-export function ConversationsInbox({ conversations }: ConversationsInboxProps) {
+export function ConversationsInbox({ conversations, onStatusChange }: ConversationsInboxProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const filteredConversations = useMemo(
@@ -121,6 +122,22 @@ export function ConversationsInbox({ conversations }: ConversationsInboxProps) {
                   {selectedConversation.senderId}
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">Historique stocké dans MongoDB</p>
+              </div>
+              <div className="ml-auto flex flex-wrap justify-end gap-2">
+                {selectedConversation.status !== 'ai_handling' ? (
+                  <button type="button" onClick={() => onStatusChange(selectedConversation._id, 'ai_handling')} className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-700 hover:bg-violet-100">
+                    <PlayCircle size={14} /> Réactiver l’IA
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => onStatusChange(selectedConversation._id, 'human_needed')} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-100">
+                    <PauseCircle size={14} /> Reprendre à la main
+                  </button>
+                )}
+                {selectedConversation.status !== 'closed' && (
+                  <button type="button" onClick={() => onStatusChange(selectedConversation._id, 'closed')} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                    <CheckCircle2 size={14} /> Terminer
+                  </button>
+                )}
               </div>
             </header>
             <div className="flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">

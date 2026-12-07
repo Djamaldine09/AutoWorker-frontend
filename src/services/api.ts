@@ -304,6 +304,17 @@ export async function fetchConversations(): Promise<Conversation[]> {
   return data;
 }
 
+export async function updateConversationStatus(
+  conversationId: string,
+  status: ConversationStatus,
+): Promise<Conversation> {
+  const { data } = await api.patch<Conversation>(
+    `/conversations/${encodeURIComponent(conversationId)}`,
+    { status },
+  );
+  return data;
+}
+
 export async function fetchPlatformOverview(): Promise<PlatformOverview> {
   const { data } = await api.get<PlatformOverview>('/admin/overview');
   return data;
