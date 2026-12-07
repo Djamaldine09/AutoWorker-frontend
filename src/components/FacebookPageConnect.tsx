@@ -216,23 +216,6 @@ export function FacebookPageConnect({
           {syncMessage}
         </p>
       )}
-      {meta.connected && (
-        <button
-          type="button"
-          onClick={() => {
-            setSyncing(true);
-            setSyncMessage(null);
-            void syncMetaPublications()
-              .then((result) => setSyncMessage(`Synchronisation terminée : ${result.facebookImported} publication(s) Facebook et ${result.instagramImported} Instagram importée(s).`))
-              .catch((syncError: unknown) => setError(getErrorMessage(syncError)))
-              .finally(() => setSyncing(false));
-          }}
-          disabled={syncing || connecting}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-        >
-          {syncing ? 'Synchronisation…' : 'Synchroniser les publications'}
-        </button>
-      )}
 
       {error && (
         <p
