@@ -616,6 +616,9 @@ function App() {
                   <span className="hidden sm:inline">Actualiser</span>
                 </button>
               )}
+              <span className="hidden max-w-48 truncate text-sm font-medium text-slate-600 sm:inline">
+                {user.name}
+              </span>
               <button
                 type="button"
                 onClick={() => void handleMetaSync()}
@@ -627,9 +630,6 @@ function App() {
                 <RefreshCw size={15} className={metaSyncing ? 'animate-spin' : ''} />
                 <span className="hidden sm:inline">{metaSyncing ? 'Synchronisation…' : 'Synchroniser'}</span>
               </button>
-              <span className="hidden max-w-48 truncate text-sm font-medium text-slate-600 sm:inline">
-                {user.name}
-              </span>
               <button
                 type="button"
                 onClick={handleLogout}
