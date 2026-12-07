@@ -19,7 +19,6 @@ export function MetaPublicationImportsPanel() {
   const [items, setItems] = useState<MetaPublicationImport[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -62,7 +61,6 @@ export function MetaPublicationImportsPanel() {
         <div className="rounded-xl bg-slate-100 p-3"><p className="text-xs text-slate-600">Non reconnus</p><p className="mt-1 text-xl font-bold text-slate-800">{ignoredCount}</p></div>
       </div>
 
-      {notice && <p role="status" className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>}
       {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
       {loading ? (
         <p className="mt-4 text-sm text-slate-500">Chargement des publications…</p>
