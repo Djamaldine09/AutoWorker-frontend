@@ -141,7 +141,7 @@ function getNavigation(user: AuthUser): NavigationItem[] {
   }
   if (user.role === 'conseiller') {
     return ownerNavigation.filter(
-      (item) => item.id === 'orders' || item.id === 'conversations',
+      (item) => item.id === 'orders' || item.id === 'conversations' || item.id === 'comments',
     );
   }
   return ownerNavigation;
