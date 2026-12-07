@@ -1,0 +1,402 @@
+import axios from 'axios';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Copy,
+  Link2,
+  MapPinned,
+  Plus,
+  Save,
+  Users,
+} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import {
+  fetchCollaborators,
+  fetchShopSettings,
+  inviteCollaborator,
+  updateShopSettings,
+} from '../services/api';
+import type { Collaborators, ShopSettings } from '../services/api';
+import { FacebookPageConnect } from './FacebookPageConnect';
+
+function getErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const message = error.response?.data?.message;
+    if (typeof message === 'string') return message;
+    if (Array.isArray(message)) return message.join(', ');
+  }
+  return error instanceof Error ? error.message : 'Une erreur est survenue.';
+}
+
+const fieldClass =
+  'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100';
+
+export function ShopSettingsPanel() {
+  const [settings, setSettings] = useState<ShopSettings | null>(null);
+  const [collaborators, setCollaborators] = useState<Collaborators | null>(null);
+  const [name, setName] = useState('');
+  const [paymentInstructions, setPaymentInstructions] = useState('');
+  const [zones, setZones] = useState<Array<{ name: string; fee: number }>>([]);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState<'preparateur' | 'conseiller'>(
+    'preparateur',
+  );
+  const [invitationUrl, setInvitationUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const [nextSettings, nextCollaborators] = await Promise.all([
+        fetchShopSettings(),
+        fetchCollaborators(),
+      ]);
+      setSettings(nextSettings);
+      setName(nextSettings.name);
+      setPaymentInstructions(nextSettings.paymentInstructions);
+      setZones(nextSettings.deliveryZones);
+      setCollaborators(nextCollaborators);
+    } catch (loadError) {
+      setError(getErrorMessage(loadError));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const saveSettings = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const updated = await updateShopSettings({
+        name,
+        paymentInstructions,
+        deliveryZones: zones,
+      });
+      setSettings(updated);
+      setNotice('Paramètres de boutique enregistrés.');
+    } catch (saveError) {
+      setError(getErrorMessage(saveError));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleFacebookConnected = (updated: ShopSettings) => {
+    setSettings(updated);
+    setNotice('Page Facebook connectée et abonnée aux webhooks.');
+  };
+  const sendInvitation = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const invitation = await inviteCollaborator({
+        email: inviteEmail,
+        role: inviteRole,
+      });
+      setInvitationUrl(invitation.invitationUrl);
+      setInviteEmail('');
+      setNotice('Invitation créée. Copiez le lien et transmettez-le au collaborateur.');
+      const updatedMembers = await fetchCollaborators();
+      setCollaborators(updatedMembers);
+    } catch (inviteError) {
+      setError(getErrorMessage(inviteError));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const copyInvitation = async () => {
+    if (!invitationUrl) return;
+    try {
+      await navigator.clipboard.writeText(invitationUrl);
+      setNotice('Lien copié.');
+    } catch {
+      setNotice('Copiez le lien manuellement depuis le champ affiché.');
+    }
+  };
+
+  if (loading) {
+    return <div className="min-h-72 animate-pulse rounded-2xl bg-white" />;
+  }
+
+  return (
+    <div className="space-y-5">
+      {error && (
+        <p
+          role="alert"
+          className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+        >
+          <AlertCircle size={16} />
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+        >
+          <CheckCircle2 size={16} />
+          {notice}
+        </p>
+      )}
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-xl bg-violet-50 text-violet-700">
+              <MapPinned size={19} />
+            </span>
+            <div>
+              <h2 className="font-semibold text-slate-900">Livraison et paiement</h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Ces informations guident l’assistant lors des échanges clients.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={saveSettings} className="mt-5 space-y-4">
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-700">
+                Nom de boutique
+              </span>
+              <input
+                required
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                className={fieldClass}
+              />
+            </label>
+
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-sm font-medium text-slate-700">
+                  Zones et tarifs de livraison
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setZones((current) => [...current, { name: '', fee: 0 }])}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-violet-700 hover:text-violet-900"
+                >
+                  <Plus size={14} /> Ajouter une zone
+                </button>
+              </div>
+              <div className="space-y-2">
+                {zones.map((zone, index) => (
+                  <div key={`${index}-${zone.name}`} className="flex gap-2">
+                    <input
+                      required
+                      value={zone.name}
+                      placeholder="Nom ou zone"
+                      onChange={(event) =>
+                        setZones((current) =>
+                          current.map((item, itemIndex) =>
+                            itemIndex === index
+                              ? { ...item, name: event.target.value }
+                              : item,
+                          ),
+                        )
+                      }
+                      className={fieldClass}
+                    />
+                    <label className="relative w-36 shrink-0">
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        required
+                        value={zone.fee}
+                        onChange={(event) =>
+                          setZones((current) =>
+                            current.map((item, itemIndex) =>
+                              itemIndex === index
+                                ? { ...item, fee: Number(event.target.value) }
+                                : item,
+                            ),
+                          )
+                        }
+                        className={`${fieldClass} pr-9`}
+                        aria-label={`Tarif de la zone ${index + 1}`}
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+                        €
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      aria-label={`Supprimer la zone ${zone.name || index + 1}`}
+                      onClick={() =>
+                        setZones((current) =>
+                          current.filter((_, itemIndex) => itemIndex !== index),
+                        )
+                      }
+                      className="rounded-lg px-2 text-sm text-rose-500 hover:bg-rose-50"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+                {zones.length === 0 && (
+                  <p className="rounded-xl border border-dashed border-slate-200 px-4 py-3 text-xs text-slate-500">
+                    Aucune zone définie. Ajoutez les destinations et tarifs de livraison.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-700">
+                Instructions de paiement
+              </span>
+              <textarea
+                rows={4}
+                maxLength={2000}
+                value={paymentInstructions}
+                onChange={(event) => setPaymentInstructions(event.target.value)}
+                placeholder="Moyens acceptés, informations de paiement à communiquer…"
+                className={`${fieldClass} resize-y`}
+              />
+            </label>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-60"
+            >
+              <Save size={15} />
+              {saving ? 'Enregistrement…' : 'Enregistrer les paramètres'}
+            </button>
+          </form>
+        </section>
+
+        <div className="space-y-5">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-sky-50 text-sky-700">
+                <Link2 size={19} />
+              </span>
+              <div>
+                <h2 className="font-semibold text-slate-900">Connexion Facebook</h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Connectez une Page Facebook avec Facebook Login.
+                </p>
+              </div>
+            </div>
+
+            {settings && (
+              <FacebookPageConnect
+                meta={settings.meta}
+                onConnected={handleFacebookConnected}
+              />
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+                <Users size={19} />
+              </span>
+              <div>
+                <h2 className="font-semibold text-slate-900">Collaborateurs</h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Invitez les personnes qui travaillent sur votre boutique.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={sendInvitation} className="mt-4 grid gap-2 sm:grid-cols-[1fr_150px_auto]">
+              <input
+                required
+                type="email"
+                value={inviteEmail}
+                onChange={(event) => setInviteEmail(event.target.value)}
+                placeholder="E-mail"
+                className={fieldClass}
+              />
+              <select
+                value={inviteRole}
+                onChange={(event) =>
+                  setInviteRole(event.target.value as 'preparateur' | 'conseiller')
+                }
+                className={fieldClass}
+              >
+                <option value="preparateur">Préparateur</option>
+                <option value="conseiller">Conseiller</option>
+              </select>
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-60"
+              >
+                Inviter
+              </button>
+            </form>
+
+            {invitationUrl && (
+              <div className="mt-3 rounded-xl bg-violet-50 p-3">
+                <input
+                  readOnly
+                  aria-label="Lien d’invitation collaborateur"
+                  value={invitationUrl}
+                  className="w-full bg-transparent text-xs text-violet-800 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => void copyInvitation()}
+                  className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-violet-800"
+                >
+                  <Copy size={13} /> Copier
+                </button>
+              </div>
+            )}
+
+            <div className="mt-5 divide-y divide-slate-100">
+              {collaborators?.users.map((member) => (
+                <div key={member._id} className="flex items-center justify-between py-3">
+                  <div>
+                    <p className="text-sm font-medium text-slate-800">{member.name}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{member.email}</p>
+                  </div>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
+                    {member.role === 'preparateur' ? 'Préparateur' : 'Conseiller'}
+                  </span>
+                </div>
+              ))}
+              {collaborators?.pendingInvitations.map((invite) => (
+                <div
+                  key={invite._id}
+                  className="flex items-center justify-between py-3"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-slate-800">{invite.email}</p>
+                    <p className="mt-0.5 text-xs text-amber-700">Invitation en attente</p>
+                  </div>
+                  <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700">
+                    {invite.role}
+                  </span>
+                </div>
+              ))}
+              {!collaborators?.users.length &&
+                !collaborators?.pendingInvitations.length && (
+                  <p className="py-4 text-sm text-slate-500">
+                    Aucun collaborateur invité pour le moment.
+                  </p>
+                )}
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

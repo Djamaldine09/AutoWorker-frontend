@@ -1,0 +1,706 @@
+import axios from 'axios';
+import {
+  AlertCircle,
+  Boxes,
+  Building2,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardList,
+  CreditCard,
+  LayoutDashboard,
+  LogOut,
+  MessageSquareText,
+  PackageCheck,
+  RefreshCw,
+  Settings2,
+  Shield,
+  Sparkles,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BillingPanel } from './components/BillingPanel';
+import { ConversationsInbox } from './components/ConversationsInbox';
+import { InvitationAcceptance } from './components/InvitationAcceptance';
+import { LoginScreen } from './components/LoginScreen';
+import { OrdersTable } from './components/OrdersTable';
+import { ProductsTable } from './components/ProductsTable';
+import { RegisterScreen } from './components/RegisterScreen';
+import { ShopSettingsPanel } from './components/ShopSettingsPanel';
+import { StatCard } from './components/StatCard';
+import { SuperAdminConsole } from './components/SuperAdminConsole';
+import {
+  acceptInvitation as acceptInvitationRequest,
+  clearAccessToken,
+  createOrder as createOrderRequest,
+  createProduct as createProductRequest,
+  fetchConversations,
+  fetchCurrentUser,
+  fetchOrders,
+  fetchProducts,
+  login as loginRequest,
+  register as registerRequest,
+  saveAccessToken,
+  updateOrderStatus as updateOrderStatusRequest,
+  updateProduct as updateProductRequest,
+  updateProductStock,
+} from './services/api';
+import type {
+  AuthUser,
+  Conversation,
+  CreateOrderInput,
+  Order,
+  OrderStatus,
+  Product,
+  ProductInput,
+} from './services/api';
+
+type Section =
+  | 'orders'
+  | 'products'
+  | 'conversations'
+  | 'settings'
+  | 'billing'
+  | 'admin';
+
+interface NavigationItem {
+  id: Section;
+  label: string;
+  icon: LucideIcon;
+}
+
+const ownerNavigation: NavigationItem[] = [
+  { id: 'orders', label: 'Commandes', icon: ClipboardList },
+  { id: 'products', label: 'Catalogue et stock', icon: Boxes },
+  { id: 'conversations', label: 'Conversations', icon: MessageSquareText },
+  { id: 'settings', label: 'Paramètres boutique', icon: Settings2 },
+  { id: 'billing', label: 'Abonnement', icon: CreditCard },
+];
+
+const sectionContent: Record<Section, { title: string; description: string }> = {
+  orders: {
+    title: 'Commandes',
+    description: 'Créez des commandes, suivez-les et actualisez leur statut.',
+  },
+  products: {
+    title: 'Catalogue et stock',
+    description: 'Créez vos produits, modifiez leurs informations et ajustez le stock.',
+  },
+  conversations: {
+    title: 'Conversations',
+    description: 'Retrouvez les échanges entre vos clients et l’assistant IA.',
+  },
+  settings: {
+    title: 'Paramètres boutique',
+    description: 'Configurez vos intégrations, vos livraisons et vos collaborateurs.',
+  },
+  billing: {
+    title: 'Abonnement',
+    description: 'Choisissez une offre et gérez votre facturation Stripe.',
+  },
+  admin: {
+    title: 'Administration plateforme',
+    description: 'Gérez les boutiques clientes et surveillez l’activité globale.',
+  },
+};
+
+function getErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const apiMessage = error.response?.data?.message;
+    if (typeof apiMessage === 'string') return apiMessage;
+    if (Array.isArray(apiMessage)) return apiMessage.join(', ');
+    return error.message || 'Impossible de joindre le serveur.';
+  }
+  return error instanceof Error ? error.message : 'Une erreur inattendue est survenue.';
+}
+
+function getNavigation(user: AuthUser): NavigationItem[] {
+  if (user.role === 'super_admin') {
+    return [{ id: 'admin', label: 'Plateforme', icon: Shield }];
+  }
+  if (user.role === 'preparateur') {
+    return ownerNavigation.filter((item) => item.id === 'orders' || item.id === 'products');
+  }
+  if (user.role === 'conseiller') {
+    return ownerNavigation.filter(
+      (item) => item.id === 'orders' || item.id === 'conversations',
+    );
+  }
+  return ownerNavigation;
+}
+
+function App() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [registerLoading, setRegisterLoading] = useState(false);
+  const [registerError, setRegisterError] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<Section>('orders');
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [savingProductId, setSavingProductId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ message: string; isError: boolean } | null>(
+    null,
+  );
+  const [invitationToken] = useState(
+    () => new URLSearchParams(window.location.search).get('token') ?? '',
+  );
+  const isInvitationPage = window.location.pathname === '/accept-invitation';
+  const isRegisterPage = window.location.pathname === '/register';
+
+  useEffect(() => {
+    let active = true;
+    fetchCurrentUser()
+      .then((currentUser) => {
+        if (active) setUser(currentUser);
+      })
+      .catch(() => {
+        clearAccessToken();
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const navigation = useMemo(() => (user ? getNavigation(user) : []), [user]);
+  const canReadProducts = user?.role === 'shop_owner' || user?.role === 'preparateur';
+  const canManageProducts = user?.role === 'shop_owner';
+  const canManageOrders =
+    user?.role === 'shop_owner' || user?.role === 'preparateur';
+  const canReadConversations =
+    user?.role === 'shop_owner' || user?.role === 'conseiller';
+
+  useEffect(() => {
+    if (navigation.length > 0 && !navigation.some((item) => item.id === activeSection)) {
+      setActiveSection(navigation[0].id);
+    }
+  }, [activeSection, navigation]);
+
+  const loadDashboard = useCallback(async () => {
+    if (!user || user.role === 'super_admin') return;
+
+    setError(null);
+    setRefreshing(true);
+    try {
+      const [nextOrders, nextProducts, nextConversations] = await Promise.all([
+        fetchOrders(),
+        canReadProducts ? fetchProducts() : Promise.resolve([]),
+        canReadConversations ? fetchConversations() : Promise.resolve([]),
+      ]);
+      setOrders(nextOrders);
+      setProducts(nextProducts);
+      setConversations(nextConversations);
+    } catch (loadError) {
+      setError(getErrorMessage(loadError));
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [canReadConversations, canReadProducts, user]);
+
+  useEffect(() => {
+    if (!user || user.role === 'super_admin') return;
+    setLoading(true);
+    void loadDashboard();
+  }, [loadDashboard, user]);
+
+  const handleLogin = async (email: string, password: string) => {
+    setLoginLoading(true);
+    setLoginError(null);
+    try {
+      const result = await loginRequest(email, password);
+      saveAccessToken(result.accessToken);
+      setUser(result.user);
+      setActiveSection(result.user.role === 'super_admin' ? 'admin' : 'orders');
+    } catch (authError) {
+      setLoginError(getErrorMessage(authError));
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleRegister = async (input: {
+    name: string;
+    email: string;
+    password: string;
+    shopName: string;
+  }) => {
+    setRegisterLoading(true);
+    setRegisterError(null);
+    try {
+      const result = await registerRequest(input);
+      saveAccessToken(result.accessToken);
+      window.history.replaceState({}, '', '/');
+      setUser(result.user);
+      setActiveSection('orders');
+    } catch (authError) {
+      setRegisterError(getErrorMessage(authError));
+    } finally {
+      setRegisterLoading(false);
+    }
+  };
+
+  const handleInvitation = async (input: {
+    token: string;
+    name: string;
+    password: string;
+  }) => {
+    const result = await acceptInvitationRequest(input);
+    saveAccessToken(result.accessToken);
+    window.history.replaceState({}, '', '/');
+    setUser(result.user);
+    setActiveSection(result.user.role === 'super_admin' ? 'admin' : 'orders');
+  };
+
+  const handleLogout = () => {
+    clearAccessToken();
+    setUser(null);
+    setOrders([]);
+    setProducts([]);
+    setConversations([]);
+  };
+
+  const handleStockChange = async (product: Product, nextStock: number) => {
+    setSavingProductId(product._id);
+    setNotice(null);
+    try {
+      const updatedProduct = await updateProductStock(product._id, nextStock);
+      setProducts((current) =>
+        current.map((item) =>
+          item._id === updatedProduct._id ? updatedProduct : item,
+        ),
+      );
+      setNotice({ message: `Stock de « ${product.name} » mis à jour.`, isError: false });
+    } catch (stockError) {
+      setNotice({ message: getErrorMessage(stockError), isError: true });
+    } finally {
+      setSavingProductId(null);
+    }
+  };
+
+  const handleSaveProduct = async (
+    input: ProductInput,
+    productId?: string,
+  ): Promise<boolean> => {
+    setNotice(null);
+    try {
+      if (productId) {
+        const updatedProduct = await updateProductRequest(productId, input);
+        setProducts((current) =>
+          current.map((item) =>
+            item._id === updatedProduct._id ? updatedProduct : item,
+          ),
+        );
+        setNotice({
+          message: `Produit « ${updatedProduct.name} » modifié.`,
+          isError: false,
+        });
+      } else {
+        const createdProduct = await createProductRequest(input);
+        setProducts((current) => [createdProduct, ...current].slice(0, 100));
+        setNotice({
+          message: `Produit « ${createdProduct.name} » créé.`,
+          isError: false,
+        });
+      }
+      return true;
+    } catch (saveError) {
+      setNotice({ message: getErrorMessage(saveError), isError: true });
+      return false;
+    }
+  };
+
+  const handleCreateOrder = async (
+    input: CreateOrderInput,
+  ): Promise<boolean> => {
+    setNotice(null);
+    try {
+      const createdOrder = await createOrderRequest(input);
+      setOrders((current) => [createdOrder, ...current].slice(0, 50));
+      setNotice({
+        message: 'Commande créée.',
+        isError: false,
+      });
+      return true;
+    } catch (createError) {
+      setNotice({ message: getErrorMessage(createError), isError: true });
+      return false;
+    }
+  };
+
+  const handleOrderStatusChange = async (
+    orderId: string,
+    status: OrderStatus,
+  ): Promise<boolean> => {
+    setNotice(null);
+    try {
+      const updatedOrder = await updateOrderStatusRequest(orderId, status);
+      setOrders((current) =>
+        current.map((order) =>
+          order._id === updatedOrder._id ? updatedOrder : order,
+        ),
+      );
+      setNotice({
+        message: 'Statut de la commande mis à jour.',
+        isError: false,
+      });
+      return true;
+    } catch (updateError) {
+      setNotice({ message: getErrorMessage(updateError), isError: true });
+      return false;
+    }
+  };
+
+  const pendingOrders = useMemo(
+    () => orders.filter((order) => order.status === 'pending').length,
+    [orders],
+  );
+  const availableProducts = useMemo(
+    () => products.filter((product) => product.isAvailable).length,
+    [products],
+  );
+  const totalRevenue = useMemo(
+    () =>
+      orders
+        .filter((order) => order.status !== 'cancelled')
+        .reduce((total, order) => total + order.totalAmount, 0),
+    [orders],
+  );
+
+  if (authLoading) {
+    return <div className="min-h-screen animate-pulse bg-[#f7f8fc]" />;
+  }
+
+  if (!user && isInvitationPage) {
+    return (
+      <InvitationAcceptance token={invitationToken} onAccept={handleInvitation} />
+    );
+  }
+
+  if (!user && isRegisterPage) {
+    return (
+      <RegisterScreen
+        onRegister={handleRegister}
+        error={registerError}
+        loading={registerLoading}
+      />
+    );
+  }
+
+  if (!user) {
+    return (
+      <LoginScreen
+        onLogin={handleLogin}
+        error={loginError}
+        loading={loginLoading}
+      />
+    );
+  }
+
+  const section = sectionContent[activeSection];
+  const isSuperAdmin = user.role === 'super_admin';
+
+  return (
+    <div className="min-h-screen bg-[#f7f8fc] text-slate-900">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] flex-col border-r border-slate-200/80 bg-white md:flex">
+        <div className="flex h-[76px] items-center gap-3 border-b border-slate-100 px-6">
+          <span className="grid size-10 place-items-center rounded-xl bg-violet-700 text-white shadow-lg shadow-violet-200">
+            <Sparkles size={20} />
+          </span>
+          <div>
+            <p className="font-bold tracking-tight text-slate-900">Standardiste</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
+              {isSuperAdmin ? 'Administration SaaS' : 'Espace boutique'}
+            </p>
+          </div>
+        </div>
+
+        <div className="px-4 pt-7">
+          <p className="px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+            {isSuperAdmin ? 'Plateforme' : 'Gestion'}
+          </p>
+          <nav aria-label="Navigation principale" className="mt-3 space-y-1">
+            {navigation.map(({ id, label, icon: Icon }) => {
+              const isActive = activeSection === id;
+              return (
+                <button
+                  type="button"
+                  key={id}
+                  onClick={() => setActiveSection(id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition ${
+                    isActive
+                      ? 'bg-violet-50 text-violet-800'
+                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+                  }`}
+                >
+                  <Icon
+                    size={18}
+                    className={
+                      isActive
+                        ? 'text-violet-700'
+                        : 'text-slate-400 group-hover:text-slate-600'
+                    }
+                  />
+                  <span className="flex-1">{label}</span>
+                  {isActive && <ChevronRight size={15} className="text-violet-500" />}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="mt-auto p-4">
+          <div className="rounded-2xl bg-slate-900 p-4 text-white">
+            <div className="flex items-center gap-2 text-violet-200">
+              {isSuperAdmin ? <Shield size={16} /> : <CheckCircle2 size={16} />}
+              <span className="text-xs font-semibold">
+                {isSuperAdmin ? 'Super-administrateur' : 'Compte connecté'}
+              </span>
+            </div>
+            <p className="mt-2 truncate text-xs text-slate-300">{user.email}</p>
+            {!isSuperAdmin && (
+              <p className="mt-2 text-[10px] text-slate-400">Boutique · {user.shopId}</p>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      <div className="md:pl-[252px]">
+        <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+          <div className="mx-auto flex h-[76px] max-w-[1500px] items-center justify-between gap-4 px-5 sm:px-8">
+            <div className="flex items-center gap-3 md:hidden">
+              <span className="grid size-9 place-items-center rounded-xl bg-violet-700 text-white">
+                <Sparkles size={18} />
+              </span>
+              <span className="font-bold tracking-tight">Standardiste</span>
+            </div>
+            <div className="hidden items-center gap-2 text-sm text-slate-400 md:flex">
+              <LayoutDashboard size={16} />
+              <span>{isSuperAdmin ? 'Plateforme' : 'Espace boutique'}</span>
+              <ChevronRight size={14} />
+              <span className="font-semibold text-slate-700">{section.title}</span>
+            </div>
+            <div className="ml-auto flex items-center gap-3">
+              {!isSuperAdmin && (
+                <button
+                  type="button"
+                  onClick={() => void loadDashboard()}
+                  disabled={refreshing}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
+                >
+                  <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
+                  <span className="hidden sm:inline">Actualiser</span>
+                </button>
+              )}
+              <span className="hidden max-w-48 truncate text-sm font-medium text-slate-600 sm:inline">
+                {user.name}
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Se déconnecter"
+                aria-label="Se déconnecter"
+                className="grid size-9 place-items-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-rose-50 hover:text-rose-700"
+              >
+                <LogOut size={16} />
+              </button>
+            </div>
+          </div>
+          <nav
+            aria-label="Navigation mobile"
+            className="flex gap-1 overflow-x-auto border-t border-slate-100 px-4 py-2 md:hidden"
+          >
+            {navigation.map(({ id, label, icon: Icon }) => (
+              <button
+                type="button"
+                key={id}
+                onClick={() => setActiveSection(id)}
+                className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${
+                  activeSection === id
+                    ? 'bg-violet-50 text-violet-800'
+                    : 'text-slate-500 hover:bg-slate-50'
+                }`}
+              >
+                <Icon size={15} />
+                {label}
+              </button>
+            ))}
+          </nav>
+        </header>
+
+        <main className="mx-auto max-w-[1500px] px-5 py-7 sm:px-8 sm:py-9">
+          <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">
+                {isSuperAdmin ? 'Super-administration' : 'Vue boutique'}
+              </p>
+              <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
+                {section.title}
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm text-slate-500">
+                {section.description}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-slate-400">
+              {isSuperAdmin ? <Building2 size={15} /> : <PackageCheck size={15} />}
+              <span>{isSuperAdmin ? 'Vue globale' : user.shopId}</span>
+            </div>
+          </div>
+
+          {isSuperAdmin ? (
+            <SuperAdminConsole />
+          ) : activeSection === 'settings' ? (
+            <ShopSettingsPanel />
+          ) : activeSection === 'billing' ? (
+            <BillingPanel />
+          ) : (
+            <>
+              <div className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <StatCard
+                  label="Commandes"
+                  value={loading ? '—' : orders.length.toLocaleString('fr-FR')}
+                  detail={`${pendingOrders} à traiter`}
+                  icon={ClipboardList}
+                  tone="violet"
+                />
+                <StatCard
+                  label="Chiffre d’affaires"
+                  value={
+                    loading
+                      ? '—'
+                      : new Intl.NumberFormat('fr-FR', {
+                          style: 'currency',
+                          currency: 'EUR',
+                          maximumFractionDigits: 0,
+                        }).format(totalRevenue)
+                  }
+                  detail="Commandes hors annulations"
+                  icon={PackageCheck}
+                  tone="green"
+                />
+                {canReadProducts && (
+                  <StatCard
+                    label="Produits disponibles"
+                    value={loading ? '—' : availableProducts.toLocaleString('fr-FR')}
+                    detail={`${products.length} référence${products.length > 1 ? 's' : ''}`}
+                    icon={Boxes}
+                    tone="blue"
+                  />
+                )}
+                {canReadConversations && (
+                  <StatCard
+                    label="Conversations"
+                    value={loading ? '—' : conversations.length.toLocaleString('fr-FR')}
+                    detail="Historiques sauvegardés"
+                    icon={MessageSquareText}
+                    tone="amber"
+                  />
+                )}
+              </div>
+
+              {notice && (
+                <div
+                  role="status"
+                  className={`mb-5 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${
+                    notice.isError
+                      ? 'border-rose-200 bg-rose-50 text-rose-800'
+                      : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  }`}
+                >
+                  <AlertCircle size={17} />
+                  <span className="flex-1">{notice.message}</span>
+                </div>
+              )}
+
+              {error ? (
+                <div
+                  role="alert"
+                  className="rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm"
+                >
+                  <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-rose-50 text-rose-600">
+                    <AlertCircle size={22} />
+                  </span>
+                  <h2 className="mt-4 font-semibold text-slate-900">
+                    Chargement des données impossible
+                  </h2>
+                  <p className="mx-auto mt-2 max-w-lg text-sm text-slate-500">{error}</p>
+                  <p className="mt-2 text-xs text-slate-400">
+                    Vérifiez que l’API, MongoDB et les autorisations du compte sont disponibles.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void loadDashboard()}
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800"
+                  >
+                    <RefreshCw size={15} />
+                    Réessayer
+                  </button>
+                </div>
+              ) : loading ? (
+                <div className="min-h-72 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+              ) : (
+                <>
+                  <div className="mb-5 flex items-center justify-between">
+                    <div>
+                      <h2 className="text-lg font-semibold text-slate-900">
+                        {activeSection === 'orders'
+                          ? 'Dernières commandes'
+                          : activeSection === 'products'
+                            ? 'Inventaire'
+                            : 'Boîte de réception'}
+                      </h2>
+                      <p className="mt-1 text-sm text-slate-500">
+                        {activeSection === 'orders'
+                          ? 'Créez une commande ou mettez à jour le statut des commandes existantes.'
+                          : activeSection === 'products'
+                            ? canManageProducts
+                              ? 'Ajoutez ou modifiez vos produits et gérez le stock.'
+                              : 'Mettez à jour le stock directement depuis cette liste.'
+                            : 'Sélectionnez un contact pour consulter les messages.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {activeSection === 'orders' && (
+                    <OrdersTable
+                      orders={orders}
+                      products={products}
+                      canCreateOrders={canManageOrders}
+                      canUpdateStatus={canManageOrders}
+                      onCreateOrder={handleCreateOrder}
+                      onStatusChange={handleOrderStatusChange}
+                    />
+                  )}
+                  {activeSection === 'products' && (
+                    <ProductsTable
+                      products={products}
+                      savingProductId={savingProductId}
+                      canManageProducts={canManageProducts}
+                      onSaveProduct={handleSaveProduct}
+                      onStockChange={(product, nextStock) => {
+                        void handleStockChange(product, nextStock);
+                      }}
+                    />
+                  )}
+                  {activeSection === 'conversations' && (
+                    <ConversationsInbox conversations={conversations} />
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export default App;
