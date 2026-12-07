@@ -93,7 +93,9 @@ export function ShopSettingsPanel() {
 
   const handleFacebookConnected = (updated: ShopSettings) => {
     setSettings(updated);
-    setNotice('Page Facebook connectée et abonnée aux webhooks.');
+    setNotice(updated.meta.instagramConnected
+      ? `Page Facebook et compte Instagram @${updated.meta.instagramUsername || updated.meta.instagramUserId} connectés.`
+      : 'Page Facebook connectée. Aucun compte Instagram professionnel lié n’a été détecté.');
   };
   const sendInvitation = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -287,9 +289,9 @@ export function ShopSettingsPanel() {
                 <Link2 size={19} />
               </span>
               <div>
-                <h2 className="font-semibold text-slate-900">Connexion Facebook</h2>
+                <h2 className="font-semibold text-slate-900">Connexion Facebook et Instagram</h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Connectez une Page Facebook avec Facebook Login.
+                  Connectez une Page Facebook ; AutoWorker détectera automatiquement le compte Instagram professionnel associé.
                 </p>
               </div>
             </div>
