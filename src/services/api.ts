@@ -157,6 +157,7 @@ export interface MetaPublicationImport {
   isProductCandidate: boolean;
   extractedName: string | null;
   extractedPrice: number | null;
+  extractedCurrency: 'EUR' | 'MGA' | 'OTHER' | null;
   extractedDescription: string | null;
   extractionConfidence: number;
   status: 'pending_review' | 'ignored' | 'imported';
