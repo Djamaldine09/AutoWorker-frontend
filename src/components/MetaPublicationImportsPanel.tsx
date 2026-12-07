@@ -47,7 +47,7 @@ export function MetaPublicationImportsPanel() {
     try {
       const result = await syncMetaPublications();
       await load();
-      setNotice(`Synchronisation terminée : ${result.facebookImported} publication(s) Facebook et ${result.instagramImported} publication(s) Instagram importée(s).`);
+      setNotice(`Synchronisation terminée : ${result.facebookImported} publication(s) Facebook, ${result.instagramImported} publication(s) Instagram, ${result.facebookCommentsImported} commentaire(s) Facebook et ${result.instagramCommentsImported} commentaire(s) Instagram récupéré(s). Ouvrez la rubrique Commentaires pour les consulter.`);
     } catch {
       setError('La synchronisation a échoué. Vérifiez la connexion Facebook/Instagram et les autorisations Meta.');
     } finally {
