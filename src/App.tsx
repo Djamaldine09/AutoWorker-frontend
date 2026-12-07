@@ -44,10 +44,12 @@ import {
   updateOrderStatus as updateOrderStatusRequest,
   updateProduct as updateProductRequest,
   updateProductStock,
+  updateConversationStatus as updateConversationStatusRequest,
 } from './services/api';
 import type {
   AuthUser,
   Conversation,
+  ConversationStatus,
   CreateOrderInput,
   Order,
   OrderStatus,
@@ -289,6 +291,19 @@ function App() {
       setNotice({ message: getErrorMessage(stockError), isError: true });
     } finally {
       setSavingProductId(null);
+    }
+  };
+
+  const handleConversationStatusChange = async (
+    conversationId: string,
+    status: ConversationStatus,
+  ) => {
+    try {
+      const updated = await updateConversationStatusRequest(conversationId, status);
+      setConversations((current) => current.map((item) => item._id === updated._id ? updated : item));
+      setNotice({ message: status === 'ai_handling' ? 'Assistant IA réactivé.' : status === 'closed' ? 'Conversation terminée.' : 'Conversation transférée à un conseiller.', isError: false });
+    } catch (statusError) {
+      setNotice({ message: getErrorMessage(statusError), isError: true });
     }
   };
 
@@ -700,7 +715,7 @@ function App() {
                     />
                   )}
                   {activeSection === 'conversations' && (
-                    <ConversationsInbox conversations={conversations} />
+                    <ConversationsInbox conversations={conversations} onStatusChange={handleConversationStatusChange} />
                   )}
                 </>
               )}
