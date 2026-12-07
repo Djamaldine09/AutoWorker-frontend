@@ -44,7 +44,6 @@ import {
   login as loginRequest,
   register as registerRequest,
   saveAccessToken,
-  syncMetaPublications,
   updateOrderStatus as updateOrderStatusRequest,
   updateProduct as updateProductRequest,
   updateProductStock,
@@ -115,7 +114,7 @@ const sectionContent: Record<Section, { title: string; description: string }> = 
   },
   'meta-imports': {
     title: 'Publications Facebook & Instagram',
-    description: 'Consultez les publications importées et lancez leur synchronisation.',
+    description: 'Consultez les publications Facebook et Instagram importées automatiquement.'
   },
   admin: {
     title: 'Administration plateforme',
@@ -162,8 +161,6 @@ function App() {
   const [comments, setComments] = useState<SocialComment[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [metaSyncing, setMetaSyncing] = useState(false);
-  const [metaSyncStatus, setMetaSyncStatus] = useState<string | null>(null);
   const [savingProductId, setSavingProductId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ message: string; isError: boolean } | null>(
@@ -348,26 +345,6 @@ function App() {
     setProducts([]);
     setConversations([]);
     setComments([]);
-  };
-
-  const handleMetaSync = async () => {
-    setMetaSyncing(true);
-    setMetaSyncStatus(null);
-    try {
-      const result = await syncMetaPublications();
-      setMetaSyncStatus(
-        `Synchronisation terminée : ${result.facebookImported + result.instagramImported} publication(s) et ${result.facebookCommentsImported + result.instagramCommentsImported} commentaire(s).`,
-      );
-      if (activeSection === 'meta-imports') {
-        // Le panneau recharge déjà automatiquement la liste des publications.
-      } else {
-        setNotice({ message: 'Synchronisation Meta terminée. Les nouvelles publications sont importées automatiquement.', isError: false });
-      }
-    } catch (syncError) {
-      setMetaSyncStatus(getErrorMessage(syncError));
-    } finally {
-      setMetaSyncing(false);
-    }
   };
 
   const handleStockChange = async (product: Product, nextStock: number) => {
@@ -619,18 +596,7 @@ function App() {
               <span className="hidden max-w-48 truncate text-sm font-medium text-slate-600 sm:inline">
                 {user.name}
               </span>
-              <button
-                type="button"
-                onClick={() => void handleMetaSync()}
-                disabled={metaSyncing || isSuperAdmin}
-                title="Synchroniser les publications et commentaires Meta"
-                aria-label="Synchroniser les publications et commentaires Meta"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
-              >
-                <RefreshCw size={15} className={metaSyncing ? 'animate-spin' : ''} />
-                <span className="hidden sm:inline">{metaSyncing ? 'Synchronisation…' : 'Synchroniser'}</span>
-              </button>
-              <button
+<button
                 type="button"
                 onClick={handleLogout}
                 title="Se déconnecter"
@@ -639,10 +605,7 @@ function App() {
               >
                 <LogOut size={16} />
               </button>
-              {metaSyncStatus && (
-                <span role="status" className="sr-only">{metaSyncStatus}</span>
-              )}
-            </div>
+</div>
           </div>
           <nav
             aria-label="Navigation mobile"
