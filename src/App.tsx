@@ -8,7 +8,6 @@ import {
   ClipboardList,
   CreditCard,
   LayoutDashboard,
-  Facebook,
   LogOut,
   MessageSquareText,
   PackageCheck,
@@ -77,7 +76,7 @@ const ownerNavigation: NavigationItem[] = [
   { id: 'conversations', label: 'Conversations', icon: MessageSquareText },
   { id: 'settings', label: 'Paramètres boutique', icon: Settings2 },
   { id: 'billing', label: 'Abonnement', icon: CreditCard },
-  { id: 'meta-imports', label: 'Publications Meta', icon: Facebook },
+  { id: 'meta-imports', label: 'Publications Meta', icon: Sparkles },
 ];
 
 const sectionContent: Record<Section, { title: string; description: string }> = {
