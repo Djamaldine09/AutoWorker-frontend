@@ -41,6 +41,7 @@ export function MetaPublicationImportsPanel() {
   };
 
   const candidates = items.filter((item) => item.isProductCandidate && item.status === 'pending_review');
+  const importedCount = items.filter((item) => item.status === 'imported').length;
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -48,7 +49,7 @@ export function MetaPublicationImportsPanel() {
         <div>
           <h2 className="font-semibold text-slate-900">Publications détectées</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Gemini repère les publications qui semblent présenter un produit. Vérifiez les informations avant de les ajouter au catalogue.
+            Les publications identifiées par Gemini sont analysées. Les produits avec nom, prix explicite et confiance élevée sont ajoutés au catalogue avec un stock initial de zéro ; les autres restent à vérifier.
           </p>
         </div>
         <button
@@ -62,6 +63,7 @@ export function MetaPublicationImportsPanel() {
         </button>
       </div>
 
+      <p className="mt-3 text-xs text-slate-500">{importedCount} produit(s) ajouté(s) automatiquement au catalogue · {candidates.length} publication(s) à vérifier</p>
       {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
       {loading ? (
         <p className="mt-4 text-sm text-slate-500">Chargement des publications…</p>
