@@ -44,6 +44,7 @@ import {
   login as loginRequest,
   register as registerRequest,
   saveAccessToken,
+  syncMetaPublications,
   updateOrderStatus as updateOrderStatusRequest,
   updateProduct as updateProductRequest,
   updateProductStock,
@@ -161,6 +162,8 @@ function App() {
   const [comments, setComments] = useState<SocialComment[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [metaSyncing, setMetaSyncing] = useState(false);
+  const [metaSyncStatus, setMetaSyncStatus] = useState<string | null>(null);
   const [savingProductId, setSavingProductId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ message: string; isError: boolean } | null>(
@@ -336,6 +339,20 @@ function App() {
     window.history.replaceState({}, '', '/');
     setUser(result.user);
     setActiveSection(result.user.role === 'super_admin' ? 'admin' : 'orders');
+  };
+
+  const handleMetaSync = async () => {
+    setMetaSyncing(true);
+    setMetaSyncStatus(null);
+    try {
+      const result = await syncMetaPublications();
+      const total = result.facebookImported + result.instagramImported;
+      setMetaSyncStatus(`Synchronisation terminée : ${total} publication(s) importée(s).`);
+    } catch (syncError) {
+      setMetaSyncStatus(`Échec de la synchronisation : ${getErrorMessage(syncError)}`);
+    } finally {
+      setMetaSyncing(false);
+    }
   };
 
   const handleLogout = () => {
@@ -596,7 +613,19 @@ function App() {
               <span className="hidden max-w-48 truncate text-sm font-medium text-slate-600 sm:inline">
                 {user.name}
               </span>
-<button
+{!isSuperAdmin && (
+                <button
+                  type="button"
+                  onClick={() => void handleMetaSync()}
+                  disabled={metaSyncing}
+                  title={metaSyncStatus ?? 'Synchroniser les publications Facebook et Instagram'}
+                  className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-medium text-violet-700 shadow-sm transition hover:bg-violet-100 disabled:cursor-wait disabled:opacity-60"
+                >
+                  <RefreshCw size={15} className={metaSyncing ? 'animate-spin' : ''} />
+                  <span className="hidden sm:inline">{metaSyncing ? 'Synchronisation…' : 'Synchroniser'}</span>
+                </button>
+              )}
+              <button
                 type="button"
                 onClick={handleLogout}
                 title="Se déconnecter"
