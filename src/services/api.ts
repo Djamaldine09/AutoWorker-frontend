@@ -126,6 +126,9 @@ export interface ShopSettings {
     connected: boolean;
     pageId?: string;
     pageName?: string;
+    instagramUserId?: string | null;
+    instagramUsername?: string | null;
+    instagramConnected?: boolean;
     connectedAt?: string;
   };
 }
@@ -133,6 +136,30 @@ export interface ShopSettings {
 export interface FacebookPageOption {
   id: string;
   name: string;
+  instagramUserId: string | null;
+  instagramUsername: string | null;
+}
+
+export interface MetaSyncResult {
+  connected: boolean;
+  facebookImported: number;
+  instagramImported: number;
+  instagramLinked: boolean;
+}
+
+export interface MetaPublicationImport {
+  _id: string;
+  platform: 'facebook' | 'instagram';
+  sourcePostId: string;
+  caption: string;
+  permalink: string | null;
+  publishedAt: string | null;
+  isProductCandidate: boolean;
+  extractedName: string | null;
+  extractedPrice: number | null;
+  extractedDescription: string | null;
+  extractionConfidence: number;
+  status: 'pending_review' | 'ignored' | 'imported';
 }
 
 export interface Collaborators {
@@ -335,6 +362,16 @@ export async function fetchFacebookPages(
     '/shop/meta/facebook/pages',
     { userAccessToken },
   );
+  return data;
+}
+
+export async function syncMetaPublications(): Promise<MetaSyncResult> {
+  const { data } = await api.post<MetaSyncResult>('/shop/meta/sync');
+  return data;
+}
+
+export async function fetchMetaPublicationImports(): Promise<MetaPublicationImport[]> {
+  const { data } = await api.get<MetaPublicationImport[]>('/shop/meta/imports');
   return data;
 }
 
