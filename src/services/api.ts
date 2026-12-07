@@ -70,6 +70,20 @@ export interface ConversationMessage {
   timestamp: string;
 }
 
+export interface SocialComment {
+  _id: string;
+  platform: 'facebook' | 'instagram';
+  commentId: string;
+  postId: string | null;
+  commenterId: string | null;
+  commenterName: string;
+  message: string;
+  status: 'pending' | 'responded' | 'failed';
+  aiReply: string | null;
+  error: string | null;
+  receivedAt: string;
+}
+
 export interface Conversation {
   _id: string;
   senderId: string;
@@ -296,6 +310,11 @@ export async function updateProductStock(
     `/products/${encodeURIComponent(productId)}/stock`,
     { stockQuantity },
   );
+  return data;
+}
+
+export async function fetchComments(): Promise<SocialComment[]> {
+  const { data } = await api.get<SocialComment[]>('/comments');
   return data;
 }
 
