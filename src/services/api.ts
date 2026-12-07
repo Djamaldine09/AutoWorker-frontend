@@ -159,6 +159,8 @@ export interface MetaSyncResult {
   facebookImported: number;
   instagramImported: number;
   instagramLinked: boolean;
+  facebookCommentsImported: number;
+  instagramCommentsImported: number;
 }
 
 export interface MetaPublicationImport {
