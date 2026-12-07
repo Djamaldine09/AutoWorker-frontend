@@ -9,7 +9,7 @@ import type { MetaPublicationImport } from '../services/api';
 function statusLabel(status: MetaPublicationImport['status']): string {
   if (status === 'imported') return 'Produit ajouté';
   if (status === 'pending_review') return 'À vérifier';
-  return 'Non reconnu comme produit';
+  return 'À analyser';
 }
 
 function statusClass(status: MetaPublicationImport['status']): string {
@@ -116,6 +116,7 @@ export function MetaPublicationImportsPanel() {
               {item.extractedName && <p className="mt-2 text-sm font-semibold text-slate-900">Produit détecté : {item.extractedName}</p>}
               {item.extractedPrice !== null && <p className="mt-1 text-sm text-slate-700">Prix détecté : {item.extractedPrice} {item.extractedCurrency || '(devise inconnue)'}</p>}
               {item.status === 'pending_review' && <p className="mt-2 text-[11px] text-amber-700">Confiance IA : {Math.round(item.extractionConfidence * 100)} % · Vérification manuelle nécessaire</p>}
+              {item.status === 'ignored' && <p className="mt-2 text-[11px] text-slate-500">La détection automatique n'a pas confirmé qu'il s'agit d'un produit. Cette publication n'a pas été ajoutée au catalogue.</p>}
               {item.publishedAt && <p className="mt-2 text-[11px] text-slate-400">Publié le {new Date(item.publishedAt).toLocaleString('fr-FR')}</p>}
             </article>
           ))}
