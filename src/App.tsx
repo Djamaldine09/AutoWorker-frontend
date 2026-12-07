@@ -264,6 +264,32 @@ function App() {
     };
   }, [activeSection, canReadConversations, user]);
 
+  // Recharge le catalogue quand il est affiché afin que les produits créés
+  // automatiquement depuis Facebook/Instagram apparaissent sans rechargement manuel.
+  useEffect(() => {
+    if (!user || !canReadProducts || activeSection !== 'products') return;
+
+    let cancelled = false;
+    const refreshProducts = async () => {
+      try {
+        const latestProducts = await fetchProducts();
+        if (!cancelled) setProducts(latestProducts);
+      } catch {
+        // Conserve le catalogue affiché si le réseau est temporairement indisponible.
+      }
+    };
+
+    void refreshProducts();
+    const intervalId = window.setInterval(() => {
+      void refreshProducts();
+    }, 10000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [activeSection, canReadProducts, user]);
+
   const handleLogin = async (email: string, password: string) => {
     setLoginLoading(true);
     setLoginError(null);
