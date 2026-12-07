@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   MessageSquareText,
+  MessageCircle,
   PackageCheck,
   RefreshCw,
   Settings2,
@@ -20,6 +21,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BillingPanel } from './components/BillingPanel';
 import { ConversationsInbox } from './components/ConversationsInbox';
+import { CommentsInbox } from './components/CommentsInbox';
 import { InvitationAcceptance } from './components/InvitationAcceptance';
 import { LoginScreen } from './components/LoginScreen';
 import { MetaPublicationImportsPanel } from './components/MetaPublicationImportsPanel';
@@ -35,6 +37,7 @@ import {
   createOrder as createOrderRequest,
   createProduct as createProductRequest,
   fetchConversations,
+  fetchComments,
   fetchCurrentUser,
   fetchOrders,
   fetchProducts,
@@ -49,6 +52,7 @@ import {
 import type {
   AuthUser,
   Conversation,
+  SocialComment,
   ConversationStatus,
   CreateOrderInput,
   Order,
@@ -61,6 +65,7 @@ type Section =
   | 'orders'
   | 'products'
   | 'conversations'
+  | 'comments'
   | 'settings'
   | 'billing'
   | 'meta-imports'
@@ -76,6 +81,7 @@ const ownerNavigation: NavigationItem[] = [
   { id: 'orders', label: 'Commandes', icon: ClipboardList },
   { id: 'products', label: 'Catalogue et stock', icon: Boxes },
   { id: 'conversations', label: 'Conversations', icon: MessageSquareText },
+  { id: 'comments', label: 'Commentaires', icon: MessageCircle },
   { id: 'settings', label: 'Paramètres boutique', icon: Settings2 },
   { id: 'billing', label: 'Abonnement', icon: CreditCard },
   { id: 'meta-imports', label: 'Publications Meta', icon: Sparkles },
@@ -92,7 +98,11 @@ const sectionContent: Record<Section, { title: string; description: string }> = 
   },
   conversations: {
     title: 'Conversations',
-    description: 'Retrouvez les échanges entre vos clients et l’assistant IA.',
+    description: 'Retrouvez les échanges privés entre vos clients et l’assistant IA.',
+  },
+  comments: {
+    title: 'Commentaires',
+    description: 'Consultez les commentaires Facebook et Instagram et suivez les réponses de l’assistant IA.',
   },
   settings: {
     title: 'Paramètres boutique',
@@ -148,6 +158,7 @@ function App() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [comments, setComments] = useState<SocialComment[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [savingProductId, setSavingProductId] = useState<string | null>(null);
@@ -198,14 +209,16 @@ function App() {
     setError(null);
     setRefreshing(true);
     try {
-      const [nextOrders, nextProducts, nextConversations] = await Promise.all([
+      const [nextOrders, nextProducts, nextConversations, nextComments] = await Promise.all([
         fetchOrders(),
         canReadProducts ? fetchProducts() : Promise.resolve([]),
         canReadConversations ? fetchConversations() : Promise.resolve([]),
+        canReadConversations ? fetchComments() : Promise.resolve([]),
       ]);
       setOrders(nextOrders);
       setProducts(nextProducts);
       setConversations(nextConversations);
+      setComments(nextComments);
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     } finally {
@@ -220,16 +233,21 @@ function App() {
     void loadDashboard();
   }, [loadDashboard, user]);
 
-  // Actualise régulièrement la boîte de réception lorsqu'elle est ouverte,
+  // Actualise régulièrement les boîtes de réception lorsqu'elles sont ouvertes,
   // afin que les nouveaux DM Facebook/Instagram apparaissent sans rechargement.
   useEffect(() => {
-    if (!user || !canReadConversations || activeSection !== 'conversations') return;
+    if (!user || !canReadConversations || !['conversations', 'comments'].includes(activeSection)) return;
 
     let cancelled = false;
     const refreshConversations = async () => {
       try {
-        const latest = await fetchConversations();
-        if (!cancelled) setConversations(latest);
+        if (activeSection === 'comments') {
+          const latestComments = await fetchComments();
+          if (!cancelled) setComments(latestComments);
+        } else {
+          const latest = await fetchConversations();
+          if (!cancelled) setConversations(latest);
+        }
       } catch {
         // Conserve les données déjà affichées ; le bouton Actualiser reste disponible.
       }
@@ -300,6 +318,7 @@ function App() {
     setOrders([]);
     setProducts([]);
     setConversations([]);
+    setComments([]);
   };
 
   const handleStockChange = async (product: Product, nextStock: number) => {
@@ -743,6 +762,7 @@ function App() {
                   {activeSection === 'conversations' && (
                     <ConversationsInbox conversations={conversations} onStatusChange={handleConversationStatusChange} />
                   )}
+                  {activeSection === 'comments' && <CommentsInbox comments={comments} />}
                 </>
               )}
             </>
