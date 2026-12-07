@@ -38,6 +38,11 @@ export function MetaPublicationImportsPanel() {
 
   useEffect(() => {
     void load();
+    // The backend imports publications independently; this only refreshes the view.
+    const intervalId = window.setInterval(() => {
+      void load();
+    }, 10000);
+    return () => window.clearInterval(intervalId);
   }, [load]);
 
   const sync = async () => {
@@ -65,7 +70,7 @@ export function MetaPublicationImportsPanel() {
         <div>
           <h2 className="font-semibold text-slate-900">Publications importées</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Retrouvez ici toutes les publications Facebook et Instagram récupérées par AutoWorker, y compris celles qui ne sont pas reconnues comme des produits.
+            Les publications Facebook et Instagram sont récupérées automatiquement en arrière-plan. Cette page se met à jour toute seule ; vous n'avez pas besoin de l'ouvrir pour lancer l'importation.
           </p>
         </div>
         <button
@@ -91,7 +96,7 @@ export function MetaPublicationImportsPanel() {
         <p className="mt-4 text-sm text-slate-500">Chargement des publications…</p>
       ) : items.length === 0 ? (
         <p className="mt-4 rounded-xl bg-slate-50 px-3 py-4 text-sm text-slate-500">
-          Aucune publication importée pour le moment. Appuyez sur « Synchroniser maintenant » pour lancer une récupération.
+          Aucune publication importée pour le moment. AutoWorker vérifiera automatiquement les nouveaux contenus dès que la connexion Meta sera disponible.
         </p>
       ) : (
         <div className="mt-4 divide-y divide-slate-100">
