@@ -8,6 +8,7 @@ import {
   ClipboardList,
   CreditCard,
   LayoutDashboard,
+  Facebook,
   LogOut,
   MessageSquareText,
   PackageCheck,
@@ -22,6 +23,7 @@ import { BillingPanel } from './components/BillingPanel';
 import { ConversationsInbox } from './components/ConversationsInbox';
 import { InvitationAcceptance } from './components/InvitationAcceptance';
 import { LoginScreen } from './components/LoginScreen';
+import { MetaPublicationImportsPanel } from './components/MetaPublicationImportsPanel';
 import { OrdersTable } from './components/OrdersTable';
 import { ProductsTable } from './components/ProductsTable';
 import { RegisterScreen } from './components/RegisterScreen';
@@ -60,6 +62,7 @@ type Section =
   | 'conversations'
   | 'settings'
   | 'billing'
+  | 'meta-imports'
   | 'admin';
 
 interface NavigationItem {
@@ -74,6 +77,7 @@ const ownerNavigation: NavigationItem[] = [
   { id: 'conversations', label: 'Conversations', icon: MessageSquareText },
   { id: 'settings', label: 'Paramètres boutique', icon: Settings2 },
   { id: 'billing', label: 'Abonnement', icon: CreditCard },
+  { id: 'meta-imports', label: 'Publications Meta', icon: Facebook },
 ];
 
 const sectionContent: Record<Section, { title: string; description: string }> = {
@@ -96,6 +100,10 @@ const sectionContent: Record<Section, { title: string; description: string }> = 
   billing: {
     title: 'Abonnement',
     description: 'Choisissez une offre et gérez votre facturation Stripe.',
+  },
+  'meta-imports': {
+    title: 'Publications Facebook & Instagram',
+    description: 'Consultez les publications importées et lancez leur synchronisation.',
   },
   admin: {
     title: 'Administration plateforme',
@@ -561,6 +569,8 @@ function App() {
             <ShopSettingsPanel />
           ) : activeSection === 'billing' ? (
             <BillingPanel />
+          ) : activeSection === 'meta-imports' ? (
+            <MetaPublicationImportsPanel />
           ) : (
             <>
               <div className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
