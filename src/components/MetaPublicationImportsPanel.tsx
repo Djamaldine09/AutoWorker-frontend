@@ -49,7 +49,7 @@ export function MetaPublicationImportsPanel() {
         <div>
           <h2 className="font-semibold text-slate-900">Publications détectées</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Les publications identifiées par Gemini sont analysées. Les produits avec nom, prix explicite et confiance élevée sont ajoutés au catalogue avec un stock initial de zéro ; les autres restent à vérifier.
+            Les publications identifiées par Gemini sont analysées. Seuls les produits avec nom, prix explicitement en euros et confiance élevée sont ajoutés au catalogue avec un stock initial de zéro ; les autres restent à vérifier pour éviter toute conversion erronée.
           </p>
         </div>
         <button
@@ -94,7 +94,7 @@ export function MetaPublicationImportsPanel() {
                 {item.extractedName || 'Produit à identifier'}
               </h3>
               {item.extractedPrice !== null && (
-                <p className="mt-1 text-sm text-slate-700">Prix détecté : {item.extractedPrice}</p>
+                <p className="mt-1 text-sm text-slate-700">Prix détecté : {item.extractedPrice} {item.extractedCurrency || '(devise inconnue)'}</p>
               )}
               <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-xs text-slate-500">
                 {item.extractedDescription || item.caption || 'Aucune description textuelle.'}
