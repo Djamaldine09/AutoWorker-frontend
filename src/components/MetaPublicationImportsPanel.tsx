@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, RefreshCw } from 'lucide-react';
-import {
-  fetchMetaPublicationImports,
-  syncMetaPublications,
-} from '../services/api';
+import { ExternalLink } from 'lucide-react';
+import { fetchMetaPublicationImports } from '../services/api';
 import type { MetaPublicationImport } from '../services/api';
 
 function statusLabel(status: MetaPublicationImport['status']): string {
@@ -21,7 +18,6 @@ function statusClass(status: MetaPublicationImport['status']): string {
 export function MetaPublicationImportsPanel() {
   const [items, setItems] = useState<MetaPublicationImport[]>([]);
   const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -45,21 +41,6 @@ export function MetaPublicationImportsPanel() {
     return () => window.clearInterval(intervalId);
   }, [load]);
 
-  const sync = async () => {
-    setSyncing(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const result = await syncMetaPublications();
-      await load();
-      setNotice(`Synchronisation terminée : ${result.facebookImported} publication(s) Facebook, ${result.instagramImported} publication(s) Instagram, ${result.facebookCommentsImported} commentaire(s) Facebook et ${result.instagramCommentsImported} commentaire(s) Instagram récupéré(s). Ouvrez la rubrique Commentaires pour les consulter.`);
-    } catch {
-      setError('La synchronisation a échoué. Vérifiez la connexion Facebook/Instagram et les autorisations Meta.');
-    } finally {
-      setSyncing(false);
-    }
-  };
-
   const importedCount = items.filter((item) => item.status === 'imported').length;
   const candidatesCount = items.filter((item) => item.status === 'pending_review').length;
   const ignoredCount = items.filter((item) => item.status === 'ignored').length;
@@ -73,15 +54,6 @@ export function MetaPublicationImportsPanel() {
             Les publications Facebook et Instagram sont récupérées automatiquement en arrière-plan. Cette page se met à jour toute seule ; vous n'avez pas besoin de l'ouvrir pour lancer l'importation.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void sync()}
-          disabled={syncing}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-        >
-          <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
-          {syncing ? 'Synchronisation…' : 'Synchroniser maintenant'}
-        </button>
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2">
