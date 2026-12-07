@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { Globe, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { connectFacebookPage, fetchFacebookPages } from '../services/api';
+import { connectFacebookPage, fetchFacebookPages, syncMetaPublications } from '../services/api';
 import type { FacebookPageOption, ShopSettings } from '../services/api';
 
 interface FacebookAuthResponse {
@@ -60,6 +60,8 @@ export function FacebookPageConnect({
   const [loadingPages, setLoadingPages] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!appId) {
@@ -170,6 +172,17 @@ export function FacebookPageConnect({
       setPages([]);
       setSelectedPageId('');
       onConnected(settings);
+      setSyncing(true);
+      try {
+        const sync = await syncMetaPublications();
+        setSyncMessage(
+          `Synchronisation terminée : ${sync.facebookImported} publication(s) Facebook et ${sync.instagramImported} Instagram importée(s).`,
+        );
+      } catch {
+        setSyncMessage('Page connectée. La première synchronisation automatique sera réessayée lors du prochain cycle.');
+      } finally {
+        setSyncing(false);
+      }
     } catch (connectError) {
       setError(getErrorMessage(connectError));
     } finally {
@@ -190,6 +203,36 @@ export function FacebookPageConnect({
             : 'Aucune Page Facebook connectée'}
         </span>
       </div>
+
+      {meta.connected && (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+          {meta.instagramConnected
+            ? `Instagram professionnel lié : @${meta.instagramUsername || meta.instagramUserId}`
+            : 'Aucun compte Instagram professionnel détecté sur cette Page. Vous pourrez le relier depuis les paramètres Meta Business Suite.'}
+        </div>
+      )}
+      {syncMessage && (
+        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+          {syncMessage}
+        </p>
+      )}
+      {meta.connected && (
+        <button
+          type="button"
+          onClick={() => {
+            setSyncing(true);
+            setSyncMessage(null);
+            void syncMetaPublications()
+              .then((result) => setSyncMessage(`Synchronisation terminée : ${result.facebookImported} publication(s) Facebook et ${result.instagramImported} Instagram importée(s).`))
+              .catch((syncError: unknown) => setError(getErrorMessage(syncError)))
+              .finally(() => setSyncing(false));
+          }}
+          disabled={syncing || connecting}
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+        >
+          {syncing ? 'Synchronisation…' : 'Synchroniser les publications'}
+        </button>
+      )}
 
       {error && (
         <p
@@ -227,7 +270,7 @@ export function FacebookPageConnect({
             >
               {pages.map((page) => (
                 <option key={page.id} value={page.id}>
-                  {page.name}
+                  {page.name}{page.instagramUsername ? ` · Instagram @${page.instagramUsername}` : ' · sans Instagram lié'}
                 </option>
               ))}
             </select>
@@ -245,10 +288,7 @@ export function FacebookPageConnect({
       )}
 
       <p className="text-xs leading-5 text-slate-500">
-        Facebook demandera les autorisations nécessaires. Le jeton de la Page est
-        récupéré et chiffré côté serveur; il n’est jamais renvoyé au navigateur.
-        Vérifiez également que l’application Meta a configuré les webhooks Page
-        pour les événements messages et feed.
+        Le jeton de la Page reste chiffré côté serveur. Les publications Facebook sont synchronisées à la connexion et via le webhook feed ; Instagram est synchronisé périodiquement et à la demande. Gemini analyse les légendes, sans inventer les prix ni les stocks.
       </p>
     </div>
   );
