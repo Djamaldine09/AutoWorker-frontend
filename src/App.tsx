@@ -220,6 +220,32 @@ function App() {
     void loadDashboard();
   }, [loadDashboard, user]);
 
+  // Actualise régulièrement la boîte de réception lorsqu'elle est ouverte,
+  // afin que les nouveaux DM Facebook/Instagram apparaissent sans rechargement.
+  useEffect(() => {
+    if (!user || !canReadConversations || activeSection !== 'conversations') return;
+
+    let cancelled = false;
+    const refreshConversations = async () => {
+      try {
+        const latest = await fetchConversations();
+        if (!cancelled) setConversations(latest);
+      } catch {
+        // Conserve les données déjà affichées ; le bouton Actualiser reste disponible.
+      }
+    };
+
+    void refreshConversations();
+    const intervalId = window.setInterval(() => {
+      void refreshConversations();
+    }, 10000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [activeSection, canReadConversations, user]);
+
   const handleLogin = async (email: string, password: string) => {
     setLoginLoading(true);
     setLoginError(null);
