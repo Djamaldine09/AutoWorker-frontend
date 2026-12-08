@@ -3,7 +3,6 @@ import {
   AlertCircle,
   Boxes,
   Building2,
-  CheckCircle2,
   ChevronRight,
   ClipboardList,
   CreditCard,
@@ -568,20 +567,6 @@ function App() {
           </nav>
         </div>
 
-        <div className="mt-auto p-4">
-          <div className="rounded-2xl bg-[#211d3b] p-4 text-white">
-            <div className="flex items-center gap-2 text-violet-200">
-              {isSuperAdmin ? <Shield size={16} /> : <CheckCircle2 size={16} />}
-              <span className="text-xs font-semibold">
-                {isSuperAdmin ? 'Super-administrateur' : 'Compte connecté'}
-              </span>
-            </div>
-            <p className="mt-2 truncate text-xs text-slate-300">{user.email}</p>
-            {!isSuperAdmin && (
-              <p className="mt-2 text-[10px] text-slate-400">Boutique · {user.shopId}</p>
-            )}
-          </div>
-        </div>
       </aside>
 
       <div className="md:pl-[230px]">
