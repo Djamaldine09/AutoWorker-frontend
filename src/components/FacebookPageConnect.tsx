@@ -155,8 +155,12 @@ export function FacebookPageConnect({
       setInstagramError(reason && Object.prototype.hasOwnProperty.call(reasons, reason) ? reasons[reason] : 'Autorisation Instagram non confirmée par le serveur. Veuillez réessayer.');
       return;
     }
-    if (!state || state !== expectedState) {
-      setInstagramError('Session de connexion Instagram introuvable. Revenez sur la même adresse AutoWorker et dans le même onglet, puis réessayez.');
+    // Mobile OAuth may return in a new tab without the original sessionStorage.
+    // The authenticated backend also checks the random state against the
+    // initiating user/shop, expiry and unused authorization code atomically.
+    // Reject a mismatch when the browser still has its original state.
+    if (!state || !/^[a-f0-9]{64}$/.test(state) || (expectedState !== null && state !== expectedState)) {
+      setInstagramError('Cette autorisation Instagram ne correspond pas à la demande de connexion. Relancez la connexion.');
       return;
     }
     setInstagramConnecting(true);
