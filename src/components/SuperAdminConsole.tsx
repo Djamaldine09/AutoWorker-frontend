@@ -1,6 +1,16 @@
 import axios from 'axios';
 import {
   AlertCircle,
+  Activity,
+  ArrowRight,
+  CreditCard,
+  LayoutDashboard,
+  LogOut,
+  MessageSquare,
+  Search,
+  ShoppingBag,
+  Users,
+  Wallet,
   Copy,
   ExternalLink,
   KeyRound,
@@ -51,7 +61,7 @@ function StatusIndicator({ configured }: { configured: boolean }) {
   );
 }
 
-export function SuperAdminConsole() {
+export function SuperAdminConsole({ name, email, onLogout }: { name: string; email: string; onLogout: () => void }) {
   const [users, setUsers] = useState<Array<{id:string; name:string; email:string; role:string; active:boolean}>>([]);
   const [activity, setActivity] = useState<{shops:Array<{_id:string;total:number}>;users:Array<{_id:string;total:number}>}>({shops:[],users:[]});
   const [tab, setTab] = useState('overview');
@@ -144,13 +154,55 @@ export function SuperAdminConsole() {
   const matches = (value:string) => value.toLowerCase().includes(search.toLowerCase());
   const months = Array.from(new Set([...activity.shops,...activity.users].map(x=>x._id))).sort();
   const maximum = Math.max(1,...activity.shops.map(x=>x.total),...activity.users.map(x=>x.total));
+  const navigation = [
+    { id: 'overview', label: 'Vue générale', icon: LayoutDashboard },
+    { id: 'shops', label: 'Boutiques', icon: Store },
+    { id: 'users', label: 'Utilisateurs', icon: Users },
+    { id: 'subscriptions', label: 'Abonnements', icon: CreditCard },
+    { id: 'payments', label: 'Paiements', icon: Wallet },
+    { id: 'system', label: 'Surveillance', icon: Activity },
+  ];
+  const openTab = (id: string) => { setTab(id); setSearch(''); };
+  const initials = name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
   return (
-    <div className="min-w-0 space-y-6">
-      <nav className="flex flex-wrap gap-2" aria-label="Administration">
-        {[['overview','Vue générale'],['users','Utilisateurs'],['subscriptions','Abonnements'],['payments','Paiements'],['system','Surveillance']].map(([id,label])=>(
-          <button key={id} type="button" onClick={()=>{setTab(id);setSearch('');}} className={`rounded-xl px-3 py-2 text-sm font-semibold ${tab===id?'bg-[#ffe66b] text-[#211d3b]':'bg-slate-100 text-slate-600'}`}>{label}</button>
-        ))}
-      </nav>
+    <div className="min-h-screen w-full bg-white text-[#21152f]">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[224px] flex-col border-r border-[#efedf2] bg-white p-4 md:flex">
+        <div className="mb-8 flex items-center gap-3 px-2 py-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#21152f] text-white"><Store size={20}/></span>
+          <div className="min-w-0"><p className="font-bold tracking-tight">AutoWorker</p><p className="text-[11px] text-slate-500">Administration SaaS</p></div>
+        </div>
+        <nav aria-label="Administration" className="space-y-1">
+          {navigation.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>openTab(id)} aria-current={tab===id?'page':undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${tab===id?'bg-[#21152f] text-white':'text-slate-600 hover:bg-[#f5f3f8]'}`}><Icon size={17} className="shrink-0"/>{label}</button>)}
+        </nav>
+        <div className="mt-auto border-t border-[#efedf2] pt-4">
+          <p className="px-2 text-xs font-semibold text-slate-700 [overflow-wrap:anywhere]">{name}</p>
+          <p className="mt-1 px-2 text-[11px] text-slate-500 [overflow-wrap:anywhere]">{email}</p>
+          <button type="button" onClick={onLogout} className="mt-3 flex w-full items-center gap-2 rounded-xl px-2 py-2 text-sm text-slate-600 hover:bg-rose-50"><LogOut size={16}/> Se déconnecter</button>
+        </div>
+      </aside>
+      <div className="min-w-0 md:pl-[224px]">
+        <header className="sticky top-0 z-20 border-b border-[#efedf2] bg-white/95 backdrop-blur">
+          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
+            <span className="font-bold md:hidden">AutoWorker</span>
+            <form onSubmit={e=>{e.preventDefault(); if(tab!=='users'&&tab!=='subscriptions'&&tab!=='shops')setTab('shops');}} className="order-last flex min-w-0 basis-full items-center gap-2 rounded-xl bg-[#f5f3f8] px-3 py-2 sm:order-none sm:max-w-md sm:flex-1 sm:basis-auto">
+              <Search size={17} className="shrink-0 text-slate-500"/>
+              <input aria-label="Rechercher" value={search} onChange={e=>{setSearch(e.target.value);if(tab!=='users'&&tab!=='subscriptions'&&tab!=='shops')setTab('shops');}} placeholder="Rechercher une boutique ou un utilisateur" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/>
+            </form>
+            <div className="ml-auto flex items-center gap-3">
+              <button type="button" onClick={()=>void load()} aria-label="Actualiser les données" className="grid size-9 place-items-center rounded-full hover:bg-[#f5f3f8]"><RefreshCw size={17} className={loading?'animate-spin':''}/></button>
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f0e6fa] text-xs font-bold" title={name}>{initials||'A'}</span>
+              <button type="button" onClick={onLogout} aria-label="Se déconnecter" className="grid size-9 place-items-center rounded-full bg-[#f5f3f8] md:hidden"><LogOut size={16}/></button>
+            </div>
+          </div>
+          <nav aria-label="Administration mobile" className="flex gap-1 overflow-x-auto px-3 pb-3 md:hidden">
+            {navigation.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>openTab(id)} aria-current={tab===id?'page':undefined} className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${tab===id?'bg-[#21152f] text-white':'bg-[#f5f3f8] text-slate-600'}`}><Icon size={15}/>{label}</button>)}
+          </nav>
+        </header>
+        <main className="mx-auto min-w-0 max-w-[1600px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{navigation.find(item=>item.id===tab)?.label}</h1>
+            <span className="text-xs text-slate-500">Administration plateforme</span>
+          </div>
       {error && (
         <div
           role="alert"
@@ -204,35 +256,52 @@ export function SuperAdminConsole() {
         {shops.filter(s=>s.metaConnected).map(s=><div key={s.id} className="border-t pt-2 text-sm [overflow-wrap:anywhere]">{s.name} · {s.lastWebhookStatus??'Aucun événement'} · {date(s.lastWebhookAt)}</div>)}
       </section>}
       {tab === 'overview' && <>
-      <section className="min-w-0 rounded-2xl border border-slate-200 p-4">
+        <section className="grid min-w-0 gap-4 rounded-2xl bg-[#f7f5fa] p-4 sm:grid-cols-2 lg:grid-cols-4 lg:p-5">
+          <div className="flex min-w-0 flex-col justify-center gap-3 p-2">
+            <h2 className="text-2xl font-bold leading-tight [overflow-wrap:anywhere]">Bonjour, {name.split(' ')[0]} !</h2>
+            <p className="text-sm leading-5 text-slate-600">Pilotez les boutiques, les utilisateurs et les abonnements AutoWorker.</p>
+            <button type="button" onClick={()=>openTab('shops')} className="inline-flex w-fit items-center gap-2 rounded-full bg-[#21152f] px-4 py-2 text-xs font-semibold text-white">Gérer les boutiques <ArrowRight size={14}/></button>
+          </div>
+          {[
+            {label:'Boutiques actives',value:overview?.activeShops,icon:Store,tab:'shops',tone:'from-[#fff4be] to-[#fff8dd]'},
+            {label:'Utilisateurs actifs',value:overview?.totalUsers,icon:Users,tab:'users',tone:'from-[#d9f2ff] to-[#e9f7ff]'},
+            {label:'Commandes générées',value:overview?.totalOrders,icon:ShoppingBag,tab:'',tone:'from-[#edddfa] to-[#f7edfd]'},
+          ].map(({label,value,icon:Icon,tab:target,tone})=><article key={label} className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-gradient-to-br p-4 ${tone}`}>
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-16 size-40 rounded-full border-[18px] border-white/30"/>
+            <div className="relative flex items-center gap-2 text-sm font-semibold"><Icon size={17} className="shrink-0"/>{label}</div>
+            <p className="relative mt-4 text-3xl font-bold tabular-nums tracking-tight">{loading?'—':value?.toLocaleString('fr-FR')??'—'}</p>
+            <p className="relative mt-1 text-xs text-slate-600">Données de la plateforme</p>
+            {target&&<button type="button" onClick={()=>openTab(target)} className="relative mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-[#21152f] px-4 py-2 text-xs font-semibold text-white">Voir tout <ArrowRight size={14}/></button>}
+          </article>)}
+        </section>
+        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
+          <section className="grid min-w-0 grid-cols-2 gap-3">
+            {[
+              {label:'Messages traités',value:overview?.messagesProcessed,icon:MessageSquare,dark:true},
+              {label:'Boutiques suspendues',value:overview?.suspendedShops,icon:Store,dark:false},
+              {label:'Boutiques enregistrées',value:overview?.totalShops,icon:Store,dark:false},
+              {label:'Pages Meta connectées',value:overview?.connectedMetaPages,icon:Webhook,dark:false},
+            ].map(({label,value,icon:Icon,dark})=><article key={label} className={`min-w-0 rounded-xl p-4 ${dark?'bg-[#21152f] text-white':'bg-[#f5f3f8]'}`}><Icon size={17}/><p className={`mt-3 text-xs leading-4 ${dark?'text-white/80':'text-slate-600'}`}>{label}</p><p className="mt-2 text-2xl font-bold tabular-nums [overflow-wrap:anywhere]">{loading?'—':value?.toLocaleString('fr-FR')??'—'}</p></article>)}
+          </section>
+                <section className="min-w-0 rounded-2xl bg-[#f5f3f8] p-5">
         <h2 className="font-semibold">Inscriptions mensuelles (180 derniers jours)</h2>
         <p className="mt-1 text-sm text-slate-500">Utilisateurs actifs : {overview?.totalUsers??'—'}</p>
         {months.length===0&&<p className="mt-3 text-sm text-slate-500">Aucune inscription sur la période.</p>}
-        {months.map(m=><div key={m} className="mt-3 text-xs"><p>{m}</p>{[['Boutiques',activity.shops.find(x=>x._id===m)?.total??0],['Utilisateurs',activity.users.find(x=>x._id===m)?.total??0]].map(([label,count])=><div key={label} className="mt-1 flex items-center gap-2"><span className="w-24 shrink-0">{label}</span><div className="h-2 flex-1 rounded bg-slate-100"><div className="h-2 rounded bg-violet-500" style={{width: (Number(count)/maximum*100)+'%'}}/></div><span>{count}</span></div>)}</div>)}
+        {months.map(m=><div key={m} className="mt-3 text-xs"><p>{m}</p>{[['Boutiques',activity.shops.find(x=>x._id===m)?.total??0],['Utilisateurs',activity.users.find(x=>x._id===m)?.total??0]].map(([label,count])=><div key={label} className="mt-1 flex items-center gap-2"><span className="w-24 shrink-0">{label}</span><div className="h-2 flex-1 rounded bg-white"><div className="h-2 rounded bg-[#584073]" style={{width: (Number(count)/maximum*100)+'%'}}/></div><span>{count}</span></div>)}</div>)}
       </section>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: 'Boutiques actives', value: overview?.activeShops ?? '—' },
-          { label: 'Boutiques suspendues', value: overview?.suspendedShops ?? '—' },
-          { label: 'Commandes générées', value: overview?.totalOrders ?? '—' },
-          { label: 'Messages traités', value: overview?.messagesProcessed ?? '—' },
-        ].map((stat) => (
-          <article
-            key={stat.label}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-          >
-            <p className="text-sm font-medium text-slate-500">{stat.label}</p>
-            <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
-              {loading || !overview
-                ? '—'
-                : Number(stat.value).toLocaleString('fr-FR')}
-            </p>
-          </article>
-        ))}
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <section className="min-w-0 rounded-2xl bg-[#21152f] p-5 text-white lg:col-span-2 2xl:col-span-1">
+            <h2 className="font-semibold">Surveillance de la plateforme</h2>
+            <p className="mt-1 text-xs text-white/65">Configuration des intégrations</p>
+            <div className="mt-4 space-y-2 rounded-xl bg-white/10 p-3">
+              {overview ? Object.entries(overview.globalConfiguration).filter(([,v])=>typeof v==='boolean').map(([k,v])=><div key={k} className="flex flex-wrap items-center justify-between gap-2 text-xs"><span className="[overflow-wrap:anywhere]">{k.replace('Configured','')}</span><span className={v?'text-emerald-200':'text-amber-200'}>{v?'Configuré':'À configurer'}</span></div>):<p className="text-xs">En attente des données</p>}
+            </div>
+            <button type="button" onClick={()=>openTab('system')} className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#21152f]">Voir la surveillance <ArrowRight size={14}/></button>
+          </section>
+        </div>
+      </>}
+      {(tab === 'overview' || tab === 'shops') && <>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
+        <section className="overflow-hidden rounded-2xl bg-[#f7f5fa]">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-violet-50 text-violet-700">
@@ -261,7 +330,7 @@ export function SuperAdminConsole() {
                 Aucune boutique cliente pour le moment.
               </p>
             ) : (
-              shops.map((shop) => (
+              shops.filter(shop=>tab==='overview'||matches(shop.name+' '+shop.ownerEmail)).map((shop) => (
                 <article
                   key={shop.id}
                   className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:px-6"
@@ -302,7 +371,7 @@ export function SuperAdminConsole() {
         </section>
 
         <div className="space-y-6">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <section className="rounded-2xl bg-[#f7f5fa] p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-sky-50 text-sky-700">
                 <Plus size={19} />
@@ -333,7 +402,7 @@ export function SuperAdminConsole() {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:opacity-60"
+                className="w-full rounded-xl bg-[#21152f] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#3c2954] disabled:opacity-60"
               >
                 {saving ? 'Création…' : 'Créer et inviter'}
               </button>
@@ -358,7 +427,7 @@ export function SuperAdminConsole() {
             )}
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <section className="rounded-2xl bg-[#f7f5fa] p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-amber-50 text-amber-700">
                 <KeyRound size={19} />
@@ -397,7 +466,7 @@ export function SuperAdminConsole() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <section className="rounded-2xl bg-[#f7f5fa] p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
                 <Webhook size={19} />
@@ -430,6 +499,8 @@ export function SuperAdminConsole() {
         </div>
       </div>
       </>}
+        </main>
+      </div>
     </div>
   );
 }
