@@ -147,7 +147,7 @@ export function BillingPanel() {
       <div>
         <h2 className="text-lg font-semibold text-slate-900">Offres disponibles</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Les prix et cycles de facturation proviennent de Stripe.
+          Consultez les tarifs et les modalités de renouvellement de chaque offre.
         </p>
       </div>
 
@@ -162,7 +162,7 @@ export function BillingPanel() {
         </div>
       ) : plans.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-          Aucune offre Stripe active n’est configurée.
+          Aucune offre n’est disponible actuellement.
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -219,12 +219,12 @@ export function BillingPanel() {
             </button>
             <button type="button" disabled={working} onClick={() => void load()} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600">Actualiser</button>
           </div>
-          {!subscription?.papiConfigured && <p className="mt-3 text-xs text-amber-700">Le paiement PAPI n’est pas encore configuré sur le serveur.</p>}
+          {!subscription?.papiConfigured && <p className="mt-3 text-xs text-amber-700">Ce moyen de paiement est momentanément indisponible.</p>}
         </section>
       )}
       {!subscription?.billingConfigured && !loading && (
         <p className="text-xs text-amber-700">
-          Le paiement Stripe n’est pas encore configuré sur le serveur.
+          Le paiement par carte via Stripe est momentanément indisponible.
         </p>
       )}
     </div>
