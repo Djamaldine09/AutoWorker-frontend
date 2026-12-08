@@ -534,6 +534,7 @@ function App() {
 
   const section = sectionContent[activeSection];
   const isSuperAdmin = user.role === 'super_admin';
+  if (isSuperAdmin) return <SuperAdminConsole name={user.name} email={user.email} onLogout={handleLogout} />;
 
   return (
     <div className="min-h-screen w-full bg-white text-slate-900">
@@ -681,7 +682,7 @@ function App() {
           </div>
 
           {isSuperAdmin ? (
-            <SuperAdminConsole />
+            <SuperAdminConsole name={user.name} email={user.email} onLogout={handleLogout} />
           ) : activeSection === 'settings' ? (
             <ShopSettingsPanel />
           ) : activeSection === 'billing' ? (
