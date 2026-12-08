@@ -50,7 +50,7 @@ export function CommentsInbox({ comments }: CommentsInboxProps) {
           <MessageCircle size={19} className="text-slate-400" />
         </div>
         {filtered.length === 0 ? (
-          <div className="px-5 py-16 text-center"><MessageCircle size={28} className="mx-auto text-slate-300" /><p className="mt-3 font-semibold text-slate-700">Aucun commentaire trouvé</p><p className="mt-1 text-sm text-slate-500">Les nouveaux commentaires Facebook et Instagram apparaîtront ici après réception du webhook.</p></div>
+          <div className="px-5 py-16 text-center"><MessageCircle size={28} className="mx-auto text-slate-300" /><p className="mt-3 font-semibold text-slate-700">Aucun commentaire trouvé</p><p className="mt-1 text-sm text-slate-500">Les nouveaux commentaires Facebook et Instagram apparaîtront ici automatiquement.</p></div>
         ) : filtered.map((comment) => (
           <article key={comment._id} className="border-b border-slate-100 p-5 last:border-b-0">
             <div className="flex flex-wrap items-center gap-2">
