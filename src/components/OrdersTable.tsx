@@ -135,7 +135,7 @@ export function OrdersTable({
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="block">
                   <span className="mb-1.5 block text-xs font-medium text-slate-600">
-                    Identifiant du contact
+                    Identifiant du contact (Meta)
                   </span>
                   <input
                     required
@@ -144,6 +144,7 @@ export function OrdersTable({
                     onChange={(event) => setCustomerSenderId(event.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
                   />
+                  <span className="mt-1 block text-[11px] text-slate-500">Pour les commandes créées par l’IA depuis Messenger ou Instagram, cet identifiant est rempli automatiquement.</span>
                 </label>
                 <label className="block">
                   <span className="mb-1.5 block text-xs font-medium text-slate-600">
@@ -323,7 +324,7 @@ export function OrdersTable({
                         #{order._id.slice(-6).toUpperCase()}
                       </span>
                       <p className="mt-1 text-xs text-slate-400">
-                        {order.customerSenderId}
+                        <span className="font-medium text-slate-500">ID contact Meta :</span> {order.customerSenderId}
                       </p>
                     </td>
                     <td className="px-6 py-4">
