@@ -5,6 +5,12 @@ export type UserRole =
   | 'shop_owner'
   | 'preparateur'
   | 'conseiller';
+export type Currency = 'EUR' | 'MGA';
+
+export function formatMoney(amount: number, currency: Currency = 'EUR'): string {
+  return currency === 'MGA' ? `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(amount)} Ar` : new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(amount);
+}
+
 export type OrderStatus = 'pending' | 'confirmed' | 'delivered' | 'cancelled';
 export type ConversationStatus = 'ai_handling' | 'human_needed' | 'closed';
 export type ShopStatus = 'active' | 'suspended';
@@ -36,6 +42,7 @@ export interface Order {
   deliveryAddress: string;
   items: OrderItem[];
   totalAmount: number;
+  currency?: Currency;
   status: OrderStatus;
   createdAt: string;
 }
@@ -51,6 +58,7 @@ export interface Product {
   _id: string;
   name: string;
   price: number;
+  currency?: Currency;
   stockQuantity: number;
   isAvailable: boolean;
   linkedPostIds?: string[];
