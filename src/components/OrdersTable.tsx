@@ -53,6 +53,9 @@ export function OrdersTable({
   const [customerSenderId, setCustomerSenderId] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [deliveryRecognition, setDeliveryRecognition] = useState<DeliveryRecognitionResult | null>(null);
+  const [recognizingAddress, setRecognizingAddress] = useState(false);
+  const [recognitionError, setRecognitionError] = useState<string | null>(null);
   const [items, setItems] = useState([{ productId: '', quantity: 1 }]);
   const [savingOrder, setSavingOrder] = useState(false);
   const [savingOrderIds, setSavingOrderIds] = useState<Set<string>>(
@@ -63,6 +66,8 @@ export function OrdersTable({
     setCustomerSenderId('');
     setCustomerName('');
     setDeliveryAddress('');
+    setDeliveryRecognition(null);
+    setRecognitionError(null);
     setItems([{ productId: '', quantity: 1 }]);
   };
 
@@ -166,9 +171,32 @@ export function OrdersTable({
                     required
                     maxLength={300}
                     value={deliveryAddress}
-                    onChange={(event) => setDeliveryAddress(event.target.value)}
+                    onChange={(event) => { setDeliveryAddress(event.target.value); setDeliveryRecognition(null); setRecognitionError(null); }}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
                   />
+                  <button
+                    type="button"
+                    disabled={recognizingAddress || !deliveryAddress.trim()}
+                    onClick={() => {
+                      setRecognizingAddress(true);
+                      setRecognitionError(null);
+                      void recognizeDeliveryAddress(deliveryAddress)
+                        .then(setDeliveryRecognition)
+                        .catch((error: unknown) => setRecognitionError(error instanceof Error ? error.message : 'Reconnaissance impossible.'))
+                        .finally(() => setRecognizingAddress(false));
+                    }}
+                    className="mt-2 rounded-lg border border-violet-200 px-3 py-2 text-xs font-semibold text-violet-700 disabled:opacity-50"
+                  >
+                    {recognizingAddress ? 'Analyse de l’adresse…' : 'Reconnaître la zone'}
+                  </button>
+                  {recognitionError && <p className="mt-1 text-xs text-rose-600">{recognitionError}</p>}
+                  {deliveryRecognition && (
+                    <p className={`mt-1 text-xs ${deliveryRecognition.deliveryAvailable ? 'text-emerald-700' : 'text-amber-700'}`}>
+                      {deliveryRecognition.message}
+                      {deliveryRecognition.location && <span className="block">{[deliveryRecognition.location.city, deliveryRecognition.location.region, deliveryRecognition.location.country].filter(Boolean).join(', ')}</span>}
+                      {deliveryRecognition.deliveryZone && <span className="block font-semibold">Zone : {deliveryRecognition.deliveryZone.name} · Livraison : {currency.format(deliveryRecognition.deliveryZone.fee)}</span>}
+                    </p>
+                  )}
                 </label>
               </div>
 
