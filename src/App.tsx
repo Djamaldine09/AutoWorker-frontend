@@ -38,6 +38,7 @@ import {
   fetchComments,
   fetchCurrentUser,
   fetchOrders,
+  formatMoney,
   fetchProducts,
   login as loginRequest,
   register as registerRequest,
@@ -497,7 +498,10 @@ function App() {
     () =>
       orders
         .filter((order) => order.status !== 'cancelled')
-        .reduce((total, order) => total + order.totalAmount, 0),
+        .reduce((totals, order) => {
+          totals[order.currency ?? 'EUR'] += order.totalAmount;
+          return totals;
+        }, { EUR: 0, MGA: 0 }),
     [orders],
   );
 
@@ -547,7 +551,7 @@ function App() {
   const syncLabel = metaSyncing || metaSyncStatus.state === 'syncing' ? 'Synchronisation…' : metaSyncStatus.state === 'synced' ? 'Synchronisé' : metaSyncStatus.state === 'error' ? 'Réessayer' : metaSyncStatus.state === 'disconnected' ? 'Meta non connecté' : 'En attente';
   const statCards = [
     { label: 'Commandes', value: orders.length.toLocaleString('fr-FR'), detail: `${pendingOrders} à traiter`, icon: ClipboardList, tone: 'from-[#fff4be] to-[#fff8dd]', target: 'orders' as Section },
-    { label: 'Chiffre d’affaires', value: new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR',maximumFractionDigits:0}).format(totalRevenue), detail: 'Commandes hors annulations', icon: PackageCheck, tone: 'from-[#d9f2ff] to-[#e9f7ff]', target: 'orders' as Section },
+    { label: 'Chiffre d’affaires', value: `${formatMoney(totalRevenue.EUR, 'EUR')} / ${formatMoney(totalRevenue.MGA, 'MGA')}`, detail: 'Commandes hors annulations', icon: PackageCheck, tone: 'from-[#d9f2ff] to-[#e9f7ff]', target: 'orders' as Section },
     ...(canReadProducts ? [{label:'Produits disponibles',value:availableProducts.toLocaleString('fr-FR'),detail:`${products.length} référence${products.length > 1 ? 's' : ''}`,icon:Boxes,tone:'from-[#edddfa] to-[#f7edfd]',target:'products' as Section}] : []),
     ...(canReadConversations ? [{label:'Conversations',value:conversations.length.toLocaleString('fr-FR'),detail:'Historiques sauvegardés',icon:MessageSquareText,tone:'from-[#e0f3e9] to-[#effaf4]',target:'conversations' as Section}] : []),
   ];
