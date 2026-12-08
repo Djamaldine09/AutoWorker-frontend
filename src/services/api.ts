@@ -41,6 +41,9 @@ export interface Order {
   customerSenderId: string;
   deliveryAddress: string;
   items: OrderItem[];
+  subtotal?: number;
+  deliveryFee?: number;
+  deliveryZoneName?: string;
   totalAmount: number;
   currency?: Currency;
   status: OrderStatus;
@@ -52,6 +55,22 @@ export interface CreateOrderInput {
   customerName: string;
   deliveryAddress: string;
   items: Array<{ productId: string; quantity: number }>;
+  expectedTotal?: number;
+  expectedCurrency?: Currency;
+}
+
+export interface OrderQuote {
+  items: OrderItem[];
+  subtotal: number;
+  deliveryFee: number;
+  deliveryZoneName: string | null;
+  totalAmount: number;
+  currency: Currency;
+}
+
+export async function quoteOrder(input: Pick<CreateOrderInput, 'deliveryAddress' | 'items'>): Promise<OrderQuote> {
+  const { data } = await api.post<OrderQuote>('/orders/quote', input);
+  return data;
 }
 
 export interface Product {
