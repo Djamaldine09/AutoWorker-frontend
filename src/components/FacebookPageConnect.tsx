@@ -226,13 +226,9 @@ export function FacebookPageConnect({
         type="button"
         onClick={loginAndLoadPages}
         disabled={!sdkReady || loadingPages || connecting}
-        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1877F2] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#166FE5] disabled:cursor-wait disabled:opacity-60"
+        className="inline-flex items-center justify-center gap-2 rounded-[35px] bg-[#1877F2] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#166FE5] disabled:cursor-wait disabled:opacity-60"
       >
-        {loadingPages ? (
-          <LoaderCircle size={16} className="animate-spin" />
-        ) : (
-          <img src="/facebook-icon.svg" alt="" className="size-5 shrink-0 rounded-full bg-white"/>
-        )}
+        {loadingPages && <LoaderCircle size={16} className="animate-spin" />}
         {loadingPages ? 'Connexion à Facebook…' : meta.connected || meta.pageId ? 'Reconnecter Facebook' : 'Continuer avec Facebook'}
       </button>
 
