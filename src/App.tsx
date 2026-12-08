@@ -518,10 +518,10 @@ function App() {
   const isSuperAdmin = user.role === 'super_admin';
 
   return (
-    <div className="min-h-screen bg-[#f7f8fc] text-slate-900">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] flex-col border-r border-slate-200/80 bg-white md:flex">
-        <div className="flex h-[76px] items-center gap-3 border-b border-slate-100 px-6">
-          <span className="grid size-10 place-items-center rounded-xl bg-violet-700 text-white shadow-lg shadow-violet-200">
+    <div className="min-h-screen bg-[#e8ebeb] p-2 text-slate-900 sm:p-5"><div className="relative mx-auto min-h-[calc(100vh-2.5rem)] max-w-[1800px] overflow-hidden rounded-[30px] bg-white shadow-[0_20px_70px_rgba(15,23,42,0.08)]">
+      <aside className="absolute inset-y-0 left-0 z-30 hidden w-[230px] flex-col border-r border-slate-100 bg-white md:flex">
+        <div className="flex h-[88px] items-center gap-3 border-b border-slate-100 px-6">
+          <span className="grid size-10 place-items-center rounded-xl bg-[#f7df4b] text-[#211d3b] shadow-lg shadow-yellow-100">
             <Sparkles size={20} />
           </span>
           <div>
@@ -547,7 +547,7 @@ function App() {
                   aria-current={isActive ? 'page' : undefined}
                   className={`group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition ${
                     isActive
-                      ? 'bg-violet-50 text-violet-800'
+                      ? 'border-l-4 border-[#211d3b] bg-[#f7df4b] pl-2 text-[#211d3b]'
                       : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
                   }`}
                 >
@@ -555,7 +555,7 @@ function App() {
                     size={18}
                     className={
                       isActive
-                        ? 'text-violet-700'
+                        ? 'text-[#211d3b]'
                         : 'text-slate-400 group-hover:text-slate-600'
                     }
                   />
@@ -568,7 +568,7 @@ function App() {
         </div>
 
         <div className="mt-auto p-4">
-          <div className="rounded-2xl bg-slate-900 p-4 text-white">
+          <div className="rounded-2xl bg-[#211d3b] p-4 text-white">
             <div className="flex items-center gap-2 text-violet-200">
               {isSuperAdmin ? <Shield size={16} /> : <CheckCircle2 size={16} />}
               <span className="text-xs font-semibold">
@@ -583,8 +583,8 @@ function App() {
         </div>
       </aside>
 
-      <div className="md:pl-[252px]">
-        <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+      <div className="md:pl-[230px]">
+        <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
           <div className="mx-auto flex h-[76px] max-w-[1500px] items-center justify-between gap-4 px-5 sm:px-8">
             <div className="flex items-center gap-3 md:hidden">
               <span className="grid size-9 place-items-center rounded-xl bg-violet-700 text-white">
@@ -658,7 +658,7 @@ function App() {
           </nav>
         </header>
 
-        <main className="mx-auto max-w-[1500px] px-5 py-7 sm:px-8 sm:py-9">
+        <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_250px] lg:px-8 lg:py-7"><main className="min-w-0 rounded-[26px] bg-[#f7f7f9] px-4 py-6 sm:px-6 sm:py-8">
           <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">
@@ -823,6 +823,25 @@ function App() {
             </>
           )}
         </main>
+        <aside className="hidden space-y-6 pt-1 lg:block">
+          <section className="rounded-2xl bg-white p-5">
+            <h2 className="mb-5 font-semibold text-slate-900">Profil</h2>
+            <div className="mx-auto grid size-20 place-items-center rounded-full bg-[#211d3b] text-2xl font-bold text-white">{user.name.trim().split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</div>
+            <p className="mt-4 text-center font-semibold text-slate-900">{user.name}</p>
+            <p className="mt-1 truncate text-center text-xs text-slate-500" title={user.email}>{user.email}</p>
+            <div className="mt-4 rounded-xl bg-[#f7f7f9] px-3 py-2 text-center text-xs font-medium text-slate-600">{isSuperAdmin ? "Super-administrateur" : "Compte connecté"}</div>
+          </section>
+          {!isSuperAdmin && <section className="rounded-2xl bg-white p-5">
+            <h2 className="font-semibold text-slate-900">Activité</h2>
+            <div className="mt-4 space-y-3">
+              <div className="flex items-center justify-between rounded-xl bg-[#f7f7f9] px-3 py-3"><span className="text-xs text-slate-500">Commandes</span><strong className="text-sm text-slate-900">{orders.length}</strong></div>
+              {canReadProducts && <div className="flex items-center justify-between rounded-xl bg-[#f7f7f9] px-3 py-3"><span className="text-xs text-slate-500">Produits disponibles</span><strong className="text-sm text-slate-900">{availableProducts}</strong></div>}
+              {canReadConversations && <div className="flex items-center justify-between rounded-xl bg-[#f7f7f9] px-3 py-3"><span className="text-xs text-slate-500">Conversations</span><strong className="text-sm text-slate-900">{conversations.length}</strong></div>}
+            </div>
+          </section>}
+          <section className="rounded-2xl bg-[#211d3b] p-5 text-white"><p className="text-sm font-semibold">Compte connecté</p><p className="mt-2 break-all text-xs leading-5 text-slate-300">{user.email}</p></section>
+        </aside>
+        </div>
       </div>
     </div>
   );
