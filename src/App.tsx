@@ -153,7 +153,7 @@ function App() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [registerLoading, setRegisterLoading] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState<Section>('orders');
+  const [activeSection, setActiveSection] = useState<Section>(() => new URLSearchParams(window.location.search).has('instagram_oauth') ? 'settings' : 'orders');
   const [sectionSearch, setSectionSearch] = useState('');
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
