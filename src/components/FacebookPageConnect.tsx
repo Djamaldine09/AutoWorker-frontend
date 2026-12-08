@@ -261,13 +261,13 @@ export function FacebookPageConnect({
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
           >
             {connecting && <LoaderCircle size={16} className="animate-spin" />}
-            {connecting ? 'Abonnement aux webhooks…' : 'Connecter cette Page'}
+            {connecting ? 'Connexion en cours…' : 'Connecter cette Page'}
           </button>
         </div>
       )}
 
       <p className="text-xs leading-5 text-slate-500">
-        Le jeton de la Page reste chiffré côté serveur. Les publications Facebook sont synchronisées à la connexion et via le webhook feed ; Instagram est synchronisé périodiquement et à la demande. Gemini analyse les légendes, sans inventer les prix ni les stocks.
+        Vos publications Facebook et Instagram sont synchronisées automatiquement. L’assistant IA identifie les produits et leurs prix à partir des informations publiées.
       </p>
     </div>
   );
