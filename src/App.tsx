@@ -518,7 +518,8 @@ function App() {
   const isSuperAdmin = user.role === 'super_admin';
 
   return (
-    <div className="min-h-screen bg-[#e8ebeb] p-2 text-slate-900 sm:p-5"><div className="relative mx-auto min-h-[calc(100vh-2.5rem)] max-w-[1800px] overflow-hidden rounded-[30px] bg-white shadow-[0_20px_70px_rgba(15,23,42,0.08)]">
+    <div className="min-h-screen w-full bg-white text-slate-900">
+      <div className="relative min-h-screen w-full bg-white">
       <aside className="absolute inset-y-0 left-0 z-30 hidden w-[230px] flex-col border-r border-slate-100 bg-white md:flex">
         <div className="flex h-[88px] items-center gap-3 border-b border-slate-100 px-6">
           <span className="grid size-10 place-items-center rounded-xl bg-[#f7df4b] text-[#211d3b] shadow-lg shadow-yellow-100">
