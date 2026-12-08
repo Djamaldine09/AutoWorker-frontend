@@ -142,7 +142,7 @@ export interface ShopSettings {
   ownerEmail: string;
   status: ShopStatus;
   subscriptionStatus: string;
-  deliveryZones: Array<{ name: string; fee: number; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null }>;
+  deliveryZones: Array<{ name: string; fee: number; currency?: Currency; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null }>;
   paymentInstructions: string;
   meta: {
     connected: boolean;
@@ -389,7 +389,7 @@ export async function fetchShopSettings(): Promise<ShopSettings> {
 
 export async function updateShopSettings(input: {
   name?: string;
-  deliveryZones?: Array<{ name: string; fee: number; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null }>;
+  deliveryZones?: Array<{ name: string; fee: number; currency?: Currency; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null }>;
   paymentInstructions?: string;
 }): Promise<ShopSettings> {
   const { data } = await api.patch<ShopSettings>('/shop/settings', input);
@@ -410,7 +410,7 @@ export interface DeliveryRecognitionResult {
     longitude: number | null;
   };
   deliveryAvailable?: boolean;
-  deliveryZone?: { name: string; fee: number } | null;
+  deliveryZone?: { name: string; fee: number; currency?: Currency } | null;
   message: string;
 }
 
