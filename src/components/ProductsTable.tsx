@@ -229,7 +229,7 @@ export function ProductsTable({
             </h3>
             <p className="mt-1 text-sm text-slate-500">
               {products.length === 0
-                ? 'Les produits MongoDB apparaîtront ici.'
+                ? 'Les produits de votre catalogue apparaîtront ici.'
                 : 'Essayez un autre nom de produit.'}
             </p>
           </div>
