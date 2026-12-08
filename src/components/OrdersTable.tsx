@@ -112,10 +112,10 @@ export function OrdersTable({
   }, 0);
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 w-full space-y-4">
       {canCreateOrders && (
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/30">
-          <div className="flex items-center justify-between gap-3 p-5 sm:px-6">
+          <div className="flex flex-col items-stretch gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               <h2 className="font-semibold text-slate-900">Gestion des commandes</h2>
               <p className="mt-1 text-sm text-slate-500">
@@ -128,7 +128,7 @@ export function OrdersTable({
                 if (showCreateForm) resetForm();
                 setShowCreateForm((current) => !current);
               }}
-              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-violet-700 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-violet-700 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800"
             >
               {showCreateForm ? <X size={16} /> : <Plus size={16} />}
               {showCreateForm ? 'Fermer' : 'Nouvelle commande'}
@@ -140,7 +140,7 @@ export function OrdersTable({
               className="space-y-4 border-t border-slate-100 bg-violet-50/40 p-5 sm:px-6"
             >
               <div className="grid gap-3 sm:grid-cols-3">
-                <label className="block">
+                <label className="block min-w-0">
                   <span className="mb-1.5 block text-xs font-medium text-slate-600">
                     Identifiant du contact (Meta)
                   </span>
@@ -149,11 +149,11 @@ export function OrdersTable({
                     maxLength={200}
                     value={customerSenderId}
                     onChange={(event) => setCustomerSenderId(event.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                    className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
                   />
                   <span className="mt-1 block text-[11px] text-slate-500">Pour les commandes créées par l’IA depuis Messenger ou Instagram, cet identifiant est rempli automatiquement.</span>
                 </label>
-                <label className="block">
+                <label className="block min-w-0">
                   <span className="mb-1.5 block text-xs font-medium text-slate-600">
                     Nom du client
                   </span>
@@ -162,10 +162,10 @@ export function OrdersTable({
                     maxLength={120}
                     value={customerName}
                     onChange={(event) => setCustomerName(event.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                    className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
                   />
                 </label>
-                <label className="block">
+                <label className="block min-w-0">
                   <span className="mb-1.5 block text-xs font-medium text-slate-600">
                     Adresse de livraison
                   </span>
@@ -174,7 +174,7 @@ export function OrdersTable({
                     maxLength={300}
                     value={deliveryAddress}
                     onChange={(event) => { setDeliveryAddress(event.target.value); setDeliveryRecognition(null); setRecognitionError(null); }}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                    className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
                   />
                   <button
                     type="button"
@@ -195,7 +195,7 @@ export function OrdersTable({
                   {deliveryRecognition && (
                     <p className={`mt-1 text-xs ${deliveryRecognition.deliveryAvailable ? 'text-emerald-700' : 'text-amber-700'}`}>
                       {deliveryRecognition.message}
-                      {deliveryRecognition.location && <span className="block">{[deliveryRecognition.location.city, deliveryRecognition.location.region, deliveryRecognition.location.country].filter(Boolean).join(', ')}</span>}
+                      {deliveryRecognition.location && <span className="block min-w-0">{[deliveryRecognition.location.city, deliveryRecognition.location.region, deliveryRecognition.location.country].filter(Boolean).join(', ')}</span>}
                       {deliveryRecognition.deliveryZone && <span className="block font-semibold">Zone : {deliveryRecognition.deliveryZone.name} · Livraison : {currency.format(deliveryRecognition.deliveryZone.fee)}</span>}
                     </p>
                   )}
@@ -228,7 +228,7 @@ export function OrdersTable({
                       key={index}
                       className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_120px_auto]"
                     >
-                      <label className="block">
+                      <label className="block min-w-0">
                         <span className="sr-only">Produit {index + 1}</span>
                         <select
                           required
@@ -242,7 +242,7 @@ export function OrdersTable({
                               ),
                             )
                           }
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                          className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
                         >
                           <option value="">Choisir un produit disponible</option>
                           {availableProducts.map((product) => (
@@ -253,7 +253,7 @@ export function OrdersTable({
                           ))}
                         </select>
                       </label>
-                      <label className="block">
+                      <label className="block min-w-0">
                         <span className="sr-only">Quantité de l’article {index + 1}</span>
                         <input
                           required
@@ -272,7 +272,7 @@ export function OrdersTable({
                             )
                           }
                           aria-label={`Quantité de l’article ${index + 1}`}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                          className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
                         />
                       </label>
                       <button
@@ -334,9 +334,9 @@ export function OrdersTable({
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-left">
-              <thead className="bg-slate-50/80">
+          <div className="min-w-0 max-w-full overflow-x-auto">
+            <table className="block w-full text-left lg:table lg:min-w-[760px] lg:border-collapse">
+              <thead className="hidden bg-slate-50/80 lg:table-header-group">
                 <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
                   <th className="px-6 py-4">Commande</th>
                   <th className="px-6 py-4">Client</th>
@@ -346,10 +346,11 @@ export function OrdersTable({
                   <th className="px-6 py-4">Statut</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="block divide-y divide-slate-100 lg:table-row-group">
                 {orders.map((order) => (
-                  <tr key={order._id} className="transition-colors hover:bg-slate-50/70">
-                    <td className="px-6 py-4">
+                  <tr key={order._id} className="grid min-w-0 grid-cols-1 gap-2 p-4 transition-colors hover:bg-slate-50/70 sm:grid-cols-2 lg:table-row lg:p-0">
+                    <td className="block min-w-0 break-words lg:table-cell lg:px-6 lg:py-4">
+                      <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Commande</span>
                       <span className="font-semibold text-slate-800">
                         #{order._id.slice(-6).toUpperCase()}
                       </span>
@@ -357,14 +358,16 @@ export function OrdersTable({
                         <span className="font-medium text-slate-500">ID contact Meta :</span> {order.customerSenderId}
                       </p>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="block min-w-0 break-words lg:table-cell lg:px-6 lg:py-4">
+                      <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Client</span>
                       <p className="font-medium text-slate-800">{order.customerName}</p>
-                      <p className="mt-1 max-w-48 truncate text-xs text-slate-500">
+                      <p className="mt-1 break-words lg:max-w-48 lg:truncate text-xs text-slate-500">
                         {order.deliveryAddress}
                       </p>
                     </td>
-                    <td className="px-6 py-4">
-                      <p className="max-w-52 truncate text-sm text-slate-700">
+                    <td className="block min-w-0 break-words lg:table-cell lg:px-6 lg:py-4">
+                      <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Articles</span>
+                      <p className="break-words lg:max-w-52 lg:truncate text-sm text-slate-700">
                         {order.items.map((item) => item.productName).join(', ')}
                       </p>
                       <p className="mt-1 text-xs text-slate-400">
@@ -374,15 +377,18 @@ export function OrdersTable({
                           : ''}
                       </p>
                     </td>
-                    <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
+                    <td className="block min-w-0 text-sm text-slate-600 lg:table-cell lg:whitespace-nowrap lg:px-6 lg:py-4">
+                      <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Date</span>
                       {dateFormatter.format(new Date(order.createdAt))}
                     </td>
-                    <td className="whitespace-nowrap px-6 py-4 font-semibold text-slate-800">
+                    <td className="block min-w-0 font-semibold text-slate-800 lg:table-cell lg:whitespace-nowrap lg:px-6 lg:py-4">
+                      <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Montant</span>
                       {currency.format(order.totalAmount)}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="block min-w-0 break-words lg:table-cell lg:px-6 lg:py-4">
+                      <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Statut</span>
                       {canUpdateStatus ? (
-                        <label className="block">
+                        <label className="block min-w-0">
                           <span className="sr-only">
                             Statut de la commande {order._id.slice(-6)}
                           </span>
@@ -419,7 +425,7 @@ export function OrdersTable({
             </table>
           </div>
         )}
-        <div className="flex items-center justify-between border-t border-slate-100 px-6 py-3 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-500 sm:px-6">
           <span>
             {orders.length} commande{orders.length > 1 ? 's' : ''} chargée
             {orders.length > 1 ? 's' : ''}
