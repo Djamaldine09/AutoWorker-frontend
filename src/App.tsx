@@ -520,7 +520,7 @@ function App() {
   return (
     <div className="min-h-screen w-full bg-white text-slate-900">
       <div className="relative min-h-screen w-full bg-white">
-      <aside className="absolute inset-y-0 left-0 z-30 hidden w-[230px] flex-col border-r border-slate-100 bg-white md:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden h-dvh w-[230px] flex-col overflow-y-auto overscroll-contain border-r border-slate-100 bg-white md:flex">
         <div className="flex h-[88px] items-center gap-3 border-b border-slate-100 px-6">
           <span className="grid size-10 place-items-center rounded-xl bg-[#f7df4b] text-[#211d3b] shadow-lg shadow-yellow-100">
             <Sparkles size={20} />
@@ -824,7 +824,7 @@ function App() {
             </>
           )}
         </main>
-        <aside className="hidden space-y-6 pt-1 lg:block">
+        <aside className="hidden space-y-6 pt-1 lg:sticky lg:top-[104px] lg:block lg:max-h-[calc(100dvh-104px)] lg:self-start lg:overflow-y-auto lg:overscroll-contain">
           <section className="rounded-2xl bg-white p-5">
             <h2 className="mb-5 font-semibold text-slate-900">Profil</h2>
             <div className="mx-auto grid size-20 place-items-center rounded-full bg-[#211d3b] text-2xl font-bold text-white">{user.name.trim().split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</div>
