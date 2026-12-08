@@ -406,6 +406,23 @@ export interface DeliveryRecognitionResult {
   message: string;
 }
 
+
+export interface DeliveryPlaceSuggestion {
+  address: string;
+  country: string;
+  countryCode: string | null;
+  region: string | null;
+  city: string | null;
+  postalCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export async function suggestDeliveryPlaces(query: string): Promise<DeliveryPlaceSuggestion[]> {
+  const { data } = await api.post<DeliveryPlaceSuggestion[]>('/shop/delivery/suggestions', { query });
+  return data;
+}
+
 export async function recognizeDeliveryAddress(address: string): Promise<DeliveryRecognitionResult> {
   const { data } = await api.post<DeliveryRecognitionResult>('/shop/delivery/recognize', { address });
   return data;
