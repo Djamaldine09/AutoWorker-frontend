@@ -1,10 +1,10 @@
 import { PackageOpen, Plus, Save, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { formatMoney, recognizeDeliveryAddress } from '../services/api';
+import { formatMoney, quoteOrder } from '../services/api';
 import type {
   CreateOrderInput,
-  DeliveryRecognitionResult,
+  OrderQuote,
   Order,
   OrderStatus,
   Product,
@@ -51,7 +51,8 @@ export function OrdersTable({
   const [customerSenderId, setCustomerSenderId] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [deliveryRecognition, setDeliveryRecognition] = useState<DeliveryRecognitionResult | null>(null);
+  const [orderQuote, setOrderQuote] = useState<OrderQuote | null>(null);
+  const [quoteKey, setQuoteKey] = useState('');
   const [recognizingAddress, setRecognizingAddress] = useState(false);
   const [recognitionError, setRecognitionError] = useState<string | null>(null);
   const [items, setItems] = useState([{ productId: '', quantity: 1 }]);
@@ -64,13 +65,14 @@ export function OrdersTable({
     setCustomerSenderId('');
     setCustomerName('');
     setDeliveryAddress('');
-    setDeliveryRecognition(null);
+    setOrderQuote(null);
     setRecognitionError(null);
     setItems([{ productId: '', quantity: 1 }]);
   };
 
   const createOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!validQuote) return;
     setSavingOrder(true);
     try {
       const created = await onCreateOrder({
@@ -78,6 +80,8 @@ export function OrdersTable({
         customerName: customerName.trim(),
         deliveryAddress: deliveryAddress.trim(),
         items,
+        expectedTotal: validQuote.totalAmount,
+        expectedCurrency: validQuote.currency,
       });
       if (created) {
         resetForm();
@@ -107,11 +111,25 @@ export function OrdersTable({
     return product ? [product.currency ?? 'EUR'] : [];
   }));
   const mixedCurrencies = selectedCurrencies.size > 1;
-  const orderCurrency = [...selectedCurrencies][0] ?? 'EUR';
-  const estimatedTotal = items.reduce((total, item) => {
-    const product = products.find((candidate) => candidate._id === item.productId);
-    return total + (product?.price ?? 0) * item.quantity;
-  }, 0);
+  const currentQuoteKey = JSON.stringify([deliveryAddress.trim(), items]);
+  const validQuote = quoteKey === currentQuoteKey ? orderQuote : null;
+  const calculateQuote = async () => {
+    const requestedKey = currentQuoteKey;
+    setRecognizingAddress(true);
+    setRecognitionError(null);
+    setOrderQuote(null);
+    try {
+      const result = await quoteOrder({ deliveryAddress: deliveryAddress.trim(), items });
+      setOrderQuote(result);
+      setQuoteKey(requestedKey);
+    } catch (error: unknown) {
+      const response = (error as { response?: { data?: { message?: string | string[] } } }).response;
+      const message = response?.data?.message;
+      setRecognitionError(Array.isArray(message) ? message.join(', ') : message || (error instanceof Error ? error.message : 'Calcul impossible.'));
+    } finally {
+      setRecognizingAddress(false);
+    }
+  };
 
   return (
     <div className="min-w-0 w-full space-y-4">
@@ -175,32 +193,9 @@ export function OrdersTable({
                     required
                     maxLength={300}
                     value={deliveryAddress}
-                    onChange={(event) => { setDeliveryAddress(event.target.value); setDeliveryRecognition(null); setRecognitionError(null); }}
+                    onChange={(event) => { setDeliveryAddress(event.target.value); setOrderQuote(null); setRecognitionError(null); }}
                     className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
                   />
-                  <button
-                    type="button"
-                    disabled={recognizingAddress || !deliveryAddress.trim()}
-                    onClick={() => {
-                      setRecognizingAddress(true);
-                      setRecognitionError(null);
-                      void recognizeDeliveryAddress(deliveryAddress)
-                        .then(setDeliveryRecognition)
-                        .catch((error: unknown) => setRecognitionError(error instanceof Error ? error.message : 'Reconnaissance impossible.'))
-                        .finally(() => setRecognizingAddress(false));
-                    }}
-                    className="mt-2 rounded-lg border border-violet-200 px-3 py-2 text-xs font-semibold text-violet-700 disabled:opacity-50"
-                  >
-                    {recognizingAddress ? 'Analyse de l’adresse…' : 'Reconnaître la zone'}
-                  </button>
-                  {recognitionError && <p className="mt-1 text-xs text-rose-600">{recognitionError}</p>}
-                  {deliveryRecognition && (
-                    <p className={`mt-1 text-xs ${deliveryRecognition.deliveryAvailable ? 'text-emerald-700' : 'text-amber-700'}`}>
-                      {deliveryRecognition.message}
-                      {deliveryRecognition.location && <span className="block min-w-0">{[deliveryRecognition.location.city, deliveryRecognition.location.region, deliveryRecognition.location.country].filter(Boolean).join(', ')}</span>}
-                      {deliveryRecognition.deliveryZone && <span className="block font-semibold">Zone : {deliveryRecognition.deliveryZone.name} · Livraison : {formatMoney(deliveryRecognition.deliveryZone.fee, deliveryRecognition.deliveryZone.currency ?? 'EUR')}</span>}
-                    </p>
-                  )}
                 </label>
               </div>
 
@@ -301,9 +296,19 @@ export function OrdersTable({
               </div>
 
               <div className="flex flex-col gap-3 border-t border-violet-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm font-semibold text-slate-700">
-                  {mixedCurrencies ? 'Créez une commande séparée pour chaque devise.' : `Total estimé : ${formatMoney(estimatedTotal, orderCurrency)}`}
-                </p>
+                <div className="space-y-1 text-sm text-slate-700">
+                  {mixedCurrencies ? <p className="text-rose-600">Créez une commande séparée pour chaque devise.</p> : validQuote ? (
+                    <>
+                      <p>Sous-total : {formatMoney(validQuote.subtotal, validQuote.currency)}</p>
+                      <p>Livraison{validQuote.deliveryZoneName ? ` (${validQuote.deliveryZoneName})` : ''} : {formatMoney(validQuote.deliveryFee, validQuote.currency)}</p>
+                      <p className="font-semibold">Total à payer : {formatMoney(validQuote.totalAmount, validQuote.currency)}</p>
+                    </>
+                  ) : <p>Calculez le total avec les frais de livraison avant de créer la commande.</p>}
+                  {recognitionError && <p className="text-xs text-rose-600">{recognitionError}</p>}
+                  <button type="button" disabled={recognizingAddress || savingOrder || recognizingAddress || !validQuote || mixedCurrencies || !deliveryAddress.trim() || items.some(item => !item.productId || !Number.isInteger(item.quantity) || item.quantity < 1)} onClick={() => void calculateQuote()} className="rounded-lg border border-violet-200 px-3 py-2 text-xs font-semibold text-violet-700 disabled:opacity-50">
+                    {recognizingAddress ? 'Calcul en cours…' : 'Calculer le total'}
+                  </button>
+                </div>
                 <button
                   type="submit"
                   disabled={
@@ -385,6 +390,8 @@ export function OrdersTable({
                     </td>
                     <td className="block min-w-0 font-semibold text-slate-800 lg:table-cell lg:whitespace-nowrap lg:px-6 lg:py-4">
                       <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Montant</span>
+                      {order.subtotal !== undefined && <p className="text-xs font-normal text-slate-500">Articles : {formatMoney(order.subtotal, order.currency)}</p>}
+                      {order.deliveryFee !== undefined && <p className="text-xs font-normal text-slate-500">Livraison : {formatMoney(order.deliveryFee, order.currency)}</p>}
                       {formatMoney(order.totalAmount, order.currency)}
                     </td>
                     <td className="block min-w-0 break-words lg:table-cell lg:px-6 lg:py-4">
