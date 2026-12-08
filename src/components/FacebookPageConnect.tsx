@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { Globe, LoaderCircle, ShieldCheck } from 'lucide-react';
+import { LoaderCircle, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { connectFacebookPage, fetchFacebookPages, syncMetaPublications } from '../services/api';
 import type { FacebookPageOption, ShopSettings } from '../services/api';
@@ -138,13 +138,14 @@ export function FacebookPageConnect({
         setUserAccessToken(token);
         void fetchFacebookPages(token)
           .then((availablePages) => {
-            setPages(availablePages);
-            if (availablePages.length === 0) {
+            const eligiblePages = meta.pageId ? availablePages.filter(page => page.id === meta.pageId) : availablePages;
+            setPages(eligiblePages);
+            if (eligiblePages.length === 0) {
               setError(
-                'Aucune Page administrable trouvée. Vérifiez le compte Facebook et les autorisations accordées.',
+                meta.pageId ? 'Reconnectez-vous avec le compte Facebook associé à votre boutique et autorisez la Page enregistrée.' : 'Aucune Page administrable trouvée. Vérifiez le compte Facebook et les autorisations accordées.',
               );
             } else {
-              setSelectedPageId(availablePages[0].id);
+              setSelectedPageId(eligiblePages[0].id);
             }
           })
           .catch((loadError: unknown) => setError(getErrorMessage(loadError)))
@@ -188,25 +189,24 @@ export function FacebookPageConnect({
 
   return (
     <div className="mt-4 space-y-3">
-      <div className="flex items-center gap-2 text-sm">
-        <ShieldCheck
-          size={16}
-          className={meta.connected ? 'text-emerald-600' : 'text-slate-400'}
-        />
-        <span className="text-slate-600">
-          {meta.connected
-            ? `Connectée : ${meta.pageName} (${meta.pageId})`
-            : 'Aucune Page Facebook connectée'}
-        </span>
-      </div>
-
-      {meta.connected && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-          {meta.instagramConnected
-            ? `Instagram professionnel lié : @${meta.instagramUsername || meta.instagramUserId}`
-            : 'Aucun compte Instagram professionnel détecté sur cette Page. Vous pourrez le relier depuis les paramètres Meta Business Suite.'}
+      <div className="min-w-0 space-y-3 rounded-2xl border border-slate-200 p-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <img src="/facebook-icon.svg" alt="" className="size-9 shrink-0 object-contain"/>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-[#0866ff]">Facebook</p>
+            <p className="mt-1 text-sm text-slate-700 [overflow-wrap:anywhere]">{meta.pageName || (meta.pageId ? 'Page enregistrée' : 'Aucune Page Facebook connectée')}</p>
+            <p className={`mt-1 flex items-center gap-1.5 text-xs font-medium ${meta.connected ? 'text-emerald-700' : 'text-slate-500'}`}><ShieldCheck size={14} className="shrink-0"/>{meta.connected ? 'Compte connecté' : meta.pageId ? 'Reconnexion nécessaire' : 'Non connecté'}</p>
+          </div>
         </div>
-      )}
+        <div className="flex min-w-0 items-center gap-3 border-t border-slate-100 pt-3">
+          <img src="/instagram-icon.svg" alt="" className="size-9 shrink-0 object-contain"/>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-pink-700">Instagram</p>
+            <p className="mt-1 text-sm text-slate-700 [overflow-wrap:anywhere]">{meta.instagramConnected ? (meta.instagramUsername ? '@'+meta.instagramUsername : 'Compte professionnel associé') : 'Aucun compte professionnel associé'}</p>
+            {meta.instagramConnected && <p className={`mt-1 text-xs font-medium ${meta.connected ? 'text-emerald-700' : 'text-slate-500'}`}>{meta.connected ? 'Compte associé' : 'Reconnexion nécessaire'}</p>}
+          </div>
+        </div>
+      </div>
       {syncMessage && (
         <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
           {syncMessage}
@@ -231,19 +231,20 @@ export function FacebookPageConnect({
         {loadingPages ? (
           <LoaderCircle size={16} className="animate-spin" />
         ) : (
-          <Globe size={16} />
+          <img src="/facebook-icon.svg" alt="" className="size-5 shrink-0 rounded-full bg-white"/>
         )}
-        {loadingPages ? 'Connexion à Facebook…' : 'Continuer avec Facebook'}
+        {loadingPages ? 'Connexion à Facebook…' : meta.connected || meta.pageId ? 'Reconnecter Facebook' : 'Continuer avec Facebook'}
       </button>
 
       {pages.length > 0 && (
         <div className="space-y-3">
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-slate-700">
-              Choisissez la Page à connecter
+              {meta.pageId ? 'Page Facebook associée' : 'Choisissez la Page à connecter'}
             </span>
             <select
               value={selectedPageId}
+              disabled={Boolean(meta.pageId)}
               onChange={(event) => setSelectedPageId(event.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
             >
@@ -261,7 +262,7 @@ export function FacebookPageConnect({
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
           >
             {connecting && <LoaderCircle size={16} className="animate-spin" />}
-            {connecting ? 'Connexion en cours…' : 'Connecter cette Page'}
+            {connecting ? 'Connexion en cours…' : meta.pageId ? 'Confirmer la reconnexion' : 'Connecter cette Page'}
           </button>
         </div>
       )}
