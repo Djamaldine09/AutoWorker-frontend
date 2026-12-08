@@ -2,11 +2,10 @@ import axios from 'axios';
 import {
   AlertCircle,
   Boxes,
-  Building2,
-  ChevronRight,
+  ArrowRight,
   ClipboardList,
   CreditCard,
-  LayoutDashboard,
+  Search,
   LogOut,
   MessageSquareText,
   MessageCircle,
@@ -28,7 +27,6 @@ import { OrdersTable } from './components/OrdersTable';
 import { ProductsTable } from './components/ProductsTable';
 import { RegisterScreen } from './components/RegisterScreen';
 import { ShopSettingsPanel } from './components/ShopSettingsPanel';
-import { StatCard } from './components/StatCard';
 import { SuperAdminConsole } from './components/SuperAdminConsole';
 import {
   api,
@@ -156,6 +154,7 @@ function App() {
   const [registerLoading, setRegisterLoading] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<Section>('orders');
+  const [sectionSearch, setSectionSearch] = useState('');
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -536,154 +535,81 @@ function App() {
   const isSuperAdmin = user.role === 'super_admin';
   if (isSuperAdmin) return <SuperAdminConsole name={user.name} email={user.email} onLogout={handleLogout} />;
 
+  const initials = user.name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
+  const navigate = (id: Section) => {
+    if (!navigation.some(item => item.id === id)) return;
+    setActiveSection(id);
+    setSectionSearch('');
+  };
+  const searchResults = sectionSearch.trim() ? navigation.filter(item =>
+    (item.label + ' ' + sectionContent[item.id].title).toLocaleLowerCase('fr-FR').includes(sectionSearch.trim().toLocaleLowerCase('fr-FR'))
+  ) : [];
+  const syncLabel = metaSyncing || metaSyncStatus.state === 'syncing' ? 'Synchronisation…' : metaSyncStatus.state === 'synced' ? 'Synchronisé' : metaSyncStatus.state === 'error' ? 'Réessayer' : metaSyncStatus.state === 'disconnected' ? 'Meta non connecté' : 'En attente';
+  const statCards = [
+    { label: 'Commandes', value: orders.length.toLocaleString('fr-FR'), detail: `${pendingOrders} à traiter`, icon: ClipboardList, tone: 'from-[#fff4be] to-[#fff8dd]', target: 'orders' as Section },
+    { label: 'Chiffre d’affaires', value: new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR',maximumFractionDigits:0}).format(totalRevenue), detail: 'Commandes hors annulations', icon: PackageCheck, tone: 'from-[#d9f2ff] to-[#e9f7ff]', target: 'orders' as Section },
+    ...(canReadProducts ? [{label:'Produits disponibles',value:availableProducts.toLocaleString('fr-FR'),detail:`${products.length} référence${products.length > 1 ? 's' : ''}`,icon:Boxes,tone:'from-[#edddfa] to-[#f7edfd]',target:'products' as Section}] : []),
+    ...(canReadConversations ? [{label:'Conversations',value:conversations.length.toLocaleString('fr-FR'),detail:'Historiques sauvegardés',icon:MessageSquareText,tone:'from-[#e0f3e9] to-[#effaf4]',target:'conversations' as Section}] : []),
+  ];
+
   return (
-    <div className="min-h-screen w-full bg-white text-slate-900">
-      <div className="relative min-h-screen w-full bg-white">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden h-dvh w-[230px] flex-col overflow-y-auto overscroll-contain border-r border-slate-100 bg-white md:flex">
-        <div className="flex h-[88px] items-center gap-3 border-b border-slate-100 px-6">
-          <span className="grid size-10 place-items-center rounded-xl bg-[#f7df4b] text-[#211d3b] shadow-lg shadow-yellow-100">
-            <Sparkles size={20} />
-          </span>
-          <div>
-            <p className="font-bold tracking-tight text-slate-900">Standardiste</p>
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
-              {isSuperAdmin ? 'Administration SaaS' : 'Espace boutique'}
-            </p>
-          </div>
+    <div className="min-h-screen w-full bg-white text-[#21152f]">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[224px] flex-col overflow-y-auto overscroll-contain border-r border-[#efedf2] bg-white p-4 md:flex">
+        <div className="mb-8 flex items-center gap-3 px-2 py-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#21152f] text-white"><Sparkles size={20}/></span>
+          <div className="min-w-0"><p className="font-bold tracking-tight">Standardiste</p><p className="text-[11px] text-slate-500">Espace boutique</p></div>
         </div>
-
-        <div className="px-4 pt-7">
-          <p className="px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-            {isSuperAdmin ? 'Plateforme' : 'Gestion'}
-          </p>
-          <nav aria-label="Navigation principale" className="mt-3 space-y-1">
-            {navigation.map(({ id, label, icon: Icon }) => {
-              const isActive = activeSection === id;
-              return (
-                <button
-                  type="button"
-                  key={id}
-                  onClick={() => setActiveSection(id)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition ${
-                    isActive
-                      ? 'border-l-4 border-[#211d3b] bg-[#f7df4b] pl-2 text-[#211d3b]'
-                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
-                  }`}
-                >
-                  <Icon
-                    size={18}
-                    className={
-                      isActive
-                        ? 'text-[#211d3b]'
-                        : 'text-slate-400 group-hover:text-slate-600'
-                    }
-                  />
-                  <span className="flex-1">{label}</span>
-                  {isActive && <ChevronRight size={15} className="text-[#211d3b]" />}
-                </button>
-              );
-            })}
-          </nav>
+        <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Gestion</p>
+        <nav aria-label="Navigation principale" className="space-y-1">
+          {navigation.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>navigate(id)} aria-current={activeSection===id?'page':undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${activeSection===id?'bg-[#21152f] text-white':'text-slate-600 hover:bg-[#f5f3f8]'}`}><Icon size={17} className="shrink-0"/><span className="min-w-0">{label}</span></button>)}
+        </nav>
+        <div className="mt-auto border-t border-[#efedf2] pt-4">
+          <p className="px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Profil</p>
+          <p className="mt-2 px-2 text-xs font-semibold [overflow-wrap:anywhere]">{user.name}</p>
+          <p className="mt-1 px-2 text-[11px] text-slate-500 [overflow-wrap:anywhere]">{user.email}</p>
+          <p className="mt-1 px-2 text-[11px] text-emerald-700">Compte connecté</p>
+          <button type="button" onClick={handleLogout} className="mt-3 flex w-full items-center gap-2 rounded-xl px-2 py-2 text-sm text-slate-600 hover:bg-rose-50"><LogOut size={16}/> Se déconnecter</button>
         </div>
-
       </aside>
-
-      <div className="md:pl-[230px]">
-        <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
-          <div className="mx-auto flex h-[76px] max-w-[1500px] items-center justify-between gap-4 px-5 sm:px-8">
-            <div className="flex items-center gap-3 md:hidden">
-              <span className="grid size-9 place-items-center rounded-xl bg-[#f7df4b] text-[#211d3b]">
-                <Sparkles size={18} />
-              </span>
-              <span className="font-bold tracking-tight">Standardiste</span>
+      <div className="min-w-0 md:pl-[224px]">
+        <header className="sticky top-0 z-20 border-b border-[#efedf2] bg-white/95 backdrop-blur">
+          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
+            <span className="font-bold md:hidden">Standardiste</span>
+            <div className="relative order-last min-w-0 basis-full sm:order-none sm:max-w-md sm:flex-1 sm:basis-auto">
+              <form onSubmit={event=>{event.preventDefault();if(searchResults[0])navigate(searchResults[0].id);}} className="flex min-w-0 items-center gap-2 rounded-xl bg-[#f5f3f8] px-3 py-2">
+                <Search size={17} className="shrink-0 text-slate-500"/>
+                <input aria-label="Rechercher une rubrique" value={sectionSearch} onChange={event=>setSectionSearch(event.target.value)} onKeyDown={event=>{if(event.key==='Escape')setSectionSearch('');}} placeholder="Rechercher une rubrique…" className="min-w-0 w-full bg-transparent text-sm outline-none"/>
+              </form>
+              {sectionSearch.trim() && <div className="absolute left-0 right-0 top-full z-40 mt-2 rounded-xl border border-[#efedf2] bg-white p-2 shadow-lg">
+                {searchResults.length ? searchResults.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>navigate(id)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f5f3f8]"><Icon size={16}/>{label}</button>) : <p className="p-3 text-xs text-slate-500">Aucune rubrique trouvée.</p>}
+              </div>}
             </div>
-            <div className="hidden items-center gap-2 text-sm text-slate-400 md:flex">
-              <LayoutDashboard size={16} />
-              <span>{isSuperAdmin ? 'Plateforme' : 'Espace boutique'}</span>
-              <ChevronRight size={14} />
-              <span className="font-semibold text-slate-700">{section.title}</span>
+            <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
+              <button type="button" onClick={()=>void loadDashboard()} disabled={refreshing} aria-label="Actualiser" title="Actualiser" className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-[#f5f3f8] disabled:opacity-60"><RefreshCw size={17} className={refreshing?'animate-spin':''}/></button>
+              {user.role === 'shop_owner' && <button type="button" onClick={()=>void handleMetaSync()} disabled={metaSyncing || metaSyncStatus.state === 'syncing' || metaSyncStatus.state === 'disconnected'} title={metaSyncStatus.lastSuccessAt ? 'Dernière synchronisation : '+new Date(metaSyncStatus.lastSuccessAt).toLocaleTimeString('fr-FR') : syncLabel} aria-label={syncLabel+' — synchronisation Meta'} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#f5f3f8] px-3 py-2 text-xs font-medium text-slate-700">
+                <RefreshCw size={15} className={metaSyncing || metaSyncStatus.state==='syncing'?'animate-spin text-amber-600':metaSyncStatus.state==='synced'?'text-emerald-600':metaSyncStatus.state==='error'?'text-rose-600':'text-slate-400'}/>
+                <span className="hidden lg:inline">{syncLabel}</span>
+              </button>}
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f0e6fa] text-xs font-bold" title={user.name}>{initials||'A'}</span>
+              <button type="button" onClick={handleLogout} aria-label="Se déconnecter" title="Se déconnecter" className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f5f3f8] hover:bg-rose-50 md:hidden"><LogOut size={16}/></button>
             </div>
-            <div className="ml-auto flex items-center gap-3">
-              {!isSuperAdmin && (
-                <button
-                  type="button"
-                  onClick={() => void loadDashboard()}
-                  disabled={refreshing}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
-                >
-                  <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-                  <span className="hidden sm:inline">Actualiser</span>
-                </button>
-              )}
-              <span className="hidden max-w-48 truncate text-sm font-medium text-slate-600 sm:inline">
-                {user.name}
-              </span>
-{user.role === 'shop_owner' && (
-                <button type="button" onClick={() => void handleMetaSync()}
-                  disabled={metaSyncing || metaSyncStatus.state === 'syncing' || metaSyncStatus.state === 'disconnected'}
-                  title={metaSyncStatus.lastSuccessAt ? 'Dernière synchronisation : ' + new Date(metaSyncStatus.lastSuccessAt).toLocaleTimeString('fr-FR') : 'Synchronisation automatique Meta'}
-                  aria-label="Relancer la synchronisation Meta"
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
-                  <RefreshCw size={15} className={metaSyncing || metaSyncStatus.state === 'syncing' ? 'animate-spin text-amber-600' : metaSyncStatus.state === 'synced' ? 'text-emerald-600' : metaSyncStatus.state === 'error' ? 'text-rose-600' : 'text-slate-400'} />
-                  <span className="hidden lg:inline">{metaSyncing || metaSyncStatus.state === 'syncing' ? 'Synchronisation…' : metaSyncStatus.state === 'synced' ? 'Synchronisé' : metaSyncStatus.state === 'error' ? 'Réessayer' : metaSyncStatus.state === 'disconnected' ? 'Meta non connecté' : 'En attente'}</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={handleLogout}
-                title="Se déconnecter"
-                aria-label="Se déconnecter"
-                className="grid size-9 place-items-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-rose-50 hover:text-rose-700"
-              >
-                <LogOut size={16} />
-              </button>
-</div>
           </div>
-          <nav
-            aria-label="Navigation mobile"
-            className="flex gap-1 overflow-x-auto border-t border-slate-100 px-4 py-2 md:hidden"
-          >
-            {navigation.map(({ id, label, icon: Icon }) => (
-              <button
-                type="button"
-                key={id}
-                onClick={() => setActiveSection(id)}
-                className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${
-                  activeSection === id
-                    ? 'bg-[#f7df4b] text-[#211d3b]'
-                    : 'text-slate-500 hover:bg-slate-50'
-                }`}
-              >
-                <Icon size={15} />
-                {label}
-              </button>
-            ))}
+          <nav aria-label="Navigation mobile" className="flex gap-1 overflow-x-auto px-3 pb-3 md:hidden">
+            {navigation.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>navigate(id)} aria-current={activeSection===id?'page':undefined} className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${activeSection===id?'bg-[#21152f] text-white':'bg-[#f5f3f8] text-slate-600'}`}><Icon size={15}/>{label}</button>)}
           </nav>
         </header>
 
-        <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_250px] lg:px-8 lg:py-7"><main className="min-w-0 rounded-[26px] bg-[#f7f7f9] px-4 py-6 sm:px-6 sm:py-8">
-          <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#211d3b]">
-                {isSuperAdmin ? 'Super-administration' : 'Vue boutique'}
-              </p>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
-                {section.title}
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm text-slate-500">
-                {section.description}
-              </p>
+        <main className="mx-auto min-w-0 max-w-[1600px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Vue boutique</p>
+              <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">{section.title}</h1>
+              <p className="mt-1 text-sm text-slate-500">{section.description}</p>
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-400">
-              {isSuperAdmin ? <Building2 size={15} /> : <PackageCheck size={15} />}
-              <span>{isSuperAdmin ? 'Vue globale' : user.shopId}</span>
-            </div>
+            <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500"><PackageCheck size={15} className="shrink-0"/><span className="[overflow-wrap:anywhere]">{user.shopId}</span></div>
           </div>
 
-          {isSuperAdmin ? (
-            <SuperAdminConsole name={user.name} email={user.email} onLogout={handleLogout} />
-          ) : activeSection === 'settings' ? (
+          {activeSection === 'settings' ? (
             <ShopSettingsPanel />
           ) : activeSection === 'billing' ? (
             <BillingPanel />
@@ -691,48 +617,20 @@ function App() {
             <MetaPublicationImportsPanel />
           ) : (
             <>
-              <div className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <StatCard
-                  label="Commandes"
-                  value={loading ? '—' : orders.length.toLocaleString('fr-FR')}
-                  detail={`${pendingOrders} à traiter`}
-                  icon={ClipboardList}
-                  tone="violet"
-                />
-                <StatCard
-                  label="Chiffre d’affaires"
-                  value={
-                    loading
-                      ? '—'
-                      : new Intl.NumberFormat('fr-FR', {
-                          style: 'currency',
-                          currency: 'EUR',
-                          maximumFractionDigits: 0,
-                        }).format(totalRevenue)
-                  }
-                  detail="Commandes hors annulations"
-                  icon={PackageCheck}
-                  tone="green"
-                />
-                {canReadProducts && (
-                  <StatCard
-                    label="Produits disponibles"
-                    value={loading ? '—' : availableProducts.toLocaleString('fr-FR')}
-                    detail={`${products.length} référence${products.length > 1 ? 's' : ''}`}
-                    icon={Boxes}
-                    tone="blue"
-                  />
-                )}
-                {canReadConversations && (
-                  <StatCard
-                    label="Conversations"
-                    value={loading ? '—' : conversations.length.toLocaleString('fr-FR')}
-                    detail="Historiques sauvegardés"
-                    icon={MessageSquareText}
-                    tone="amber"
-                  />
-                )}
-              </div>
+              <section aria-label="Activité" className="grid min-w-0 gap-3 rounded-2xl bg-[#f7f5fa] p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3 2xl:grid-cols-5">
+                <div className="flex min-w-0 flex-col justify-center gap-3 p-3">
+                  <h2 className="text-2xl font-bold leading-tight [overflow-wrap:anywhere]">Bonjour, {user.name.split(' ')[0]} !</h2>
+                  <p className="text-sm leading-5 text-slate-600">Suivez l’activité de votre boutique et vos échanges clients.</p>
+                  <button type="button" onClick={()=>navigate('orders')} className="inline-flex w-fit items-center gap-2 rounded-full bg-[#21152f] px-4 py-2 text-xs font-semibold text-white">Gérer les commandes <ArrowRight size={14}/></button>
+                </div>
+                {statCards.map(({label,value,detail,icon:Icon,tone,target})=><article key={label} className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-gradient-to-br p-4 ${tone}`}>
+                  <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-16 size-40 rounded-full border-[18px] border-white/30"/>
+                  <div className="relative flex items-center gap-2 text-sm font-semibold"><Icon size={17} className="shrink-0"/><span className="min-w-0">{label}</span></div>
+                  <p className="relative mt-4 text-2xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-3xl">{loading?'—':value}</p>
+                  <p className="relative mt-1 text-xs text-slate-600">{detail}</p>
+                  <button type="button" onClick={()=>navigate(target)} className="relative mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-[#21152f] px-4 py-2 text-xs font-semibold text-white">Voir tout <ArrowRight size={14}/></button>
+                </article>)}
+              </section>
 
               {notice && (
                 <div
@@ -827,26 +725,6 @@ function App() {
             </>
           )}
         </main>
-        <aside className="hidden space-y-6 pt-1 lg:sticky lg:top-[104px] lg:block lg:max-h-[calc(100dvh-104px)] lg:self-start lg:overflow-y-auto lg:overscroll-contain">
-          <section className="rounded-2xl bg-white p-5">
-            <h2 className="mb-5 font-semibold text-slate-900">Profil</h2>
-            <div className="mx-auto grid size-20 place-items-center rounded-full bg-[#211d3b] text-2xl font-bold text-white">{user.name.trim().split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</div>
-            <p className="mt-4 text-center font-semibold text-slate-900">{user.name}</p>
-            <p className="mt-1 truncate text-center text-xs text-slate-500" title={user.email}>{user.email}</p>
-            <div className="mt-4 rounded-xl bg-[#f7f7f9] px-3 py-2 text-center text-xs font-medium text-slate-600">{isSuperAdmin ? "Super-administrateur" : "Compte connecté"}</div>
-          </section>
-          {!isSuperAdmin && <section className="rounded-2xl bg-white p-5">
-            <h2 className="font-semibold text-slate-900">Activité</h2>
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center justify-between rounded-xl bg-[#f7f7f9] px-3 py-3"><span className="text-xs text-slate-500">Commandes</span><strong className="text-sm text-slate-900">{orders.length}</strong></div>
-              {canReadProducts && <div className="flex items-center justify-between rounded-xl bg-[#f7f7f9] px-3 py-3"><span className="text-xs text-slate-500">Produits disponibles</span><strong className="text-sm text-slate-900">{availableProducts}</strong></div>}
-              {canReadConversations && <div className="flex items-center justify-between rounded-xl bg-[#f7f7f9] px-3 py-3"><span className="text-xs text-slate-500">Conversations</span><strong className="text-sm text-slate-900">{conversations.length}</strong></div>}
-            </div>
-          </section>}
-          <section className="rounded-2xl bg-[#211d3b] p-5 text-white"><p className="text-sm font-semibold">Compte connecté</p><p className="mt-2 break-all text-xs leading-5 text-slate-300">{user.email}</p></section>
-        </aside>
-        </div>
-      </div>
       </div>
     </div>
   );
