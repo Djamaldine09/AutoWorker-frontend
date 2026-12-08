@@ -60,7 +60,6 @@ export function FacebookPageConnect({
   const [loadingPages, setLoadingPages] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -172,7 +171,6 @@ export function FacebookPageConnect({
       setPages([]);
       setSelectedPageId('');
       onConnected(settings);
-      setSyncing(true);
       try {
         const sync = await syncMetaPublications();
         setSyncMessage(
@@ -180,8 +178,6 @@ export function FacebookPageConnect({
         );
       } catch {
         setSyncMessage('Page connectée. La première synchronisation automatique sera réessayée lors du prochain cycle.');
-      } finally {
-        setSyncing(false);
       }
     } catch (connectError) {
       setError(getErrorMessage(connectError));
