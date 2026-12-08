@@ -198,7 +198,7 @@ export function OrdersTable({
                     <p className={`mt-1 text-xs ${deliveryRecognition.deliveryAvailable ? 'text-emerald-700' : 'text-amber-700'}`}>
                       {deliveryRecognition.message}
                       {deliveryRecognition.location && <span className="block min-w-0">{[deliveryRecognition.location.city, deliveryRecognition.location.region, deliveryRecognition.location.country].filter(Boolean).join(', ')}</span>}
-                      {deliveryRecognition.deliveryZone && <span className="block font-semibold">Zone : {deliveryRecognition.deliveryZone.name} · Livraison : {formatMoney(deliveryRecognition.deliveryZone.fee, 'EUR')}</span>}
+                      {deliveryRecognition.deliveryZone && <span className="block font-semibold">Zone : {deliveryRecognition.deliveryZone.name} · Livraison : {formatMoney(deliveryRecognition.deliveryZone.fee, deliveryRecognition.deliveryZone.currency ?? 'EUR')}</span>}
                     </p>
                   )}
                 </label>
