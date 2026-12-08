@@ -6,6 +6,7 @@ import {
   fetchSubscriptionPlans,
   openBillingPortal,
   startCheckout,
+  startPapiCheckout,
 } from '../services/api';
 import type { SubscriptionPlan } from '../services/api';
 
@@ -60,6 +61,18 @@ export function BillingPanel() {
     setError(null);
     try {
       const session = await startCheckout(priceId);
+      window.location.assign(session.url);
+    } catch (checkoutError) {
+      setError(getErrorMessage(checkoutError));
+      setWorking(false);
+    }
+  };
+
+  const checkoutPapi = async () => {
+    setWorking(true);
+    setError(null);
+    try {
+      const session = await startPapiCheckout();
       window.location.assign(session.url);
     } catch (checkoutError) {
       setError(getErrorMessage(checkoutError));
@@ -177,7 +190,7 @@ export function BillingPanel() {
               )}
               <button
                 type="button"
-                disabled={working || !subscription?.billingConfigured}
+                disabled={working || !subscription?.billingConfigured || subscription.stripeActive || subscription.papiPending || Boolean(subscription.papiPeriodEnd && new Date(subscription.papiPeriodEnd).getTime() > Date.now())}
                 onClick={() => void checkout(plan.id)}
                 className="mt-6 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -186,6 +199,28 @@ export function BillingPanel() {
             </article>
           ))}
         </div>
+      )}
+      {!loading && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold text-slate-900">Mobile Money et carte bancaire</h2>
+          <p className="mt-2 text-sm text-slate-500">MVola, Orange Money, Airtel Money et carte bancaire via PAPI.</p>
+          {subscription?.papiAmount != null && (
+            <p className="mt-4 text-3xl font-bold text-slate-950">
+              {new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(subscription.papiAmount)} Ar
+              <span className="ml-2 text-sm font-normal text-slate-500">/ 30 jours</span>
+            </p>
+          )}
+          <p className="mt-2 text-xs text-slate-500">Paiement prépayé. Renouvellement manuel après chaque période.</p>
+          {subscription?.papiPending && <p role="status" className="mt-3 text-sm text-amber-700">Paiement en attente de confirmation. Actualisez après le paiement.</p>}
+          {subscription?.stripeActive && <p className="mt-3 text-sm text-amber-700">Un abonnement Stripe est déjà associé à votre boutique.</p>}
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button type="button" disabled={working || !subscription?.papiConfigured || subscription.stripeActive} onClick={() => void checkoutPapi()} className="rounded-xl bg-[#211d3b] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+              {working ? 'Redirection…' : subscription?.papiPending ? 'Reprendre le paiement' : 'Payer avec PAPI'}
+            </button>
+            <button type="button" disabled={working} onClick={() => void load()} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600">Actualiser</button>
+          </div>
+          {!subscription?.papiConfigured && <p className="mt-3 text-xs text-amber-700">Le paiement PAPI n’est pas encore configuré sur le serveur.</p>}
+        </section>
       )}
       {!subscription?.billingConfigured && !loading && (
         <p className="text-xs text-amber-700">
