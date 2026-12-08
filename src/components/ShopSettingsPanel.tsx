@@ -38,7 +38,7 @@ export function ShopSettingsPanel() {
   const [collaborators, setCollaborators] = useState<Collaborators | null>(null);
   const [name, setName] = useState('');
   const [paymentInstructions, setPaymentInstructions] = useState('');
-  const [zones, setZones] = useState<Array<{ name: string; fee: number }>>([]);
+  const [zones, setZones] = useState<Array<{ name: string; fee: number; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null }>>([]);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<'preparateur' | 'conseiller'>(
     'preparateur',
@@ -189,7 +189,7 @@ export function ShopSettingsPanel() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setZones((current) => [...current, { name: '', fee: 0 }])}
+                  onClick={() => setZones((current) => [...current, { name: '', fee: 0, countryCode: '', country: '', region: '', city: '', postalCode: '' }])}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-violet-700 hover:text-violet-900"
                 >
                   <Plus size={14} /> Ajouter une zone
@@ -197,7 +197,7 @@ export function ShopSettingsPanel() {
               </div>
               <div className="space-y-2">
                 {zones.map((zone, index) => (
-                  <div key={`${index}-${zone.name}`} className="flex gap-2">
+                  <div key={`${index}-${zone.name}`} className="grid grid-cols-1 gap-2 rounded-xl border border-slate-100 p-3 sm:grid-cols-2">
                     <input
                       required
                       value={zone.name}
@@ -213,7 +213,38 @@ export function ShopSettingsPanel() {
                       }
                       className={fieldClass}
                     />
-                    <label className="relative w-36 shrink-0">
+                    <input
+                      value={zone.countryCode ?? ''}
+                      placeholder="Code pays (ex. MG)"
+                      maxLength={2}
+                      onChange={(event) => setZones((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, countryCode: event.target.value.toUpperCase() } : item))}
+                      className={fieldClass}
+                    />
+                    <input
+                      value={zone.country ?? ''}
+                      placeholder="Pays (ex. Madagascar)"
+                      onChange={(event) => setZones((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, country: event.target.value } : item))}
+                      className={fieldClass}
+                    />
+                    <input
+                      value={zone.region ?? ''}
+                      placeholder="Région / État (facultatif)"
+                      onChange={(event) => setZones((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, region: event.target.value } : item))}
+                      className={fieldClass}
+                    />
+                    <input
+                      value={zone.city ?? ''}
+                      placeholder="Ville (facultatif)"
+                      onChange={(event) => setZones((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, city: event.target.value } : item))}
+                      className={fieldClass}
+                    />
+                    <input
+                      value={zone.postalCode ?? ''}
+                      placeholder="Code postal (facultatif)"
+                      onChange={(event) => setZones((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, postalCode: event.target.value } : item))}
+                      className={fieldClass}
+                    />
+                    <label className="relative w-full">
                       <input
                         type="number"
                         min="0"
