@@ -138,13 +138,25 @@ export function FacebookPageConnect({
     const result = url.searchParams.get('instagram_oauth');
     if (!result) return;
     const state = url.searchParams.get('instagram_state');
+    const reason = url.searchParams.get('instagram_reason');
     const expectedState = sessionStorage.getItem('autoworker.instagram.state');
     sessionStorage.removeItem('autoworker.instagram.state');
     url.searchParams.delete('instagram_oauth');
     url.searchParams.delete('instagram_state');
+    url.searchParams.delete('instagram_reason');
     window.history.replaceState(null, '', url.toString());
-    if (result !== 'success' || !state || state !== expectedState) {
-      setInstagramError('Connexion Instagram annulée, expirée ou invalide. Veuillez réessayer.');
+    if (result !== 'success') {
+      const reasons: Record<string, string> = {
+        provider_denied: 'Meta a refusé ou annulé l’autorisation Instagram. Vérifiez le compte professionnel et les autorisations accordées.',
+        missing_parameters: 'Meta n’a pas renvoyé les paramètres OAuth attendus. Vérifiez la configuration Unified Login.',
+        expired_state: 'La demande de connexion Instagram a expiré ou a déjà été utilisée. Relancez la connexion.',
+        server_error: 'Le serveur n’a pas pu enregistrer l’autorisation Instagram. Vérifiez les journaux du backend.',
+      };
+      setInstagramError(reason && Object.prototype.hasOwnProperty.call(reasons, reason) ? reasons[reason] : 'Autorisation Instagram non confirmée par le serveur. Veuillez réessayer.');
+      return;
+    }
+    if (!state || state !== expectedState) {
+      setInstagramError('Session de connexion Instagram introuvable. Revenez sur la même adresse AutoWorker et dans le même onglet, puis réessayez.');
       return;
     }
     setInstagramConnecting(true);
