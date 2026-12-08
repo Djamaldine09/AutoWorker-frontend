@@ -560,7 +560,7 @@ function App() {
                     }
                   />
                   <span className="flex-1">{label}</span>
-                  {isActive && <ChevronRight size={15} className="text-violet-500" />}
+                  {isActive && <ChevronRight size={15} className="text-[#211d3b]" />}
                 </button>
               );
             })}
@@ -587,7 +587,7 @@ function App() {
         <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
           <div className="mx-auto flex h-[76px] max-w-[1500px] items-center justify-between gap-4 px-5 sm:px-8">
             <div className="flex items-center gap-3 md:hidden">
-              <span className="grid size-9 place-items-center rounded-xl bg-violet-700 text-white">
+              <span className="grid size-9 place-items-center rounded-xl bg-[#f7df4b] text-[#211d3b]">
                 <Sparkles size={18} />
               </span>
               <span className="font-bold tracking-tight">Standardiste</span>
@@ -619,7 +619,7 @@ function App() {
                   onClick={() => void handleMetaSync()}
                   disabled={metaSyncing}
                   title={metaSyncStatus ?? 'Synchroniser les publications Facebook et Instagram'}
-                  className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-medium text-violet-700 shadow-sm transition hover:bg-violet-100 disabled:cursor-wait disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-medium text-[#211d3b] shadow-sm transition hover:bg-[#fff3a6] disabled:cursor-wait disabled:opacity-60"
                 >
                   <RefreshCw size={15} className={metaSyncing ? 'animate-spin' : ''} />
                   <span className="hidden sm:inline">{metaSyncing ? 'Synchronisation…' : 'Synchroniser'}</span>
@@ -647,7 +647,7 @@ function App() {
                 onClick={() => setActiveSection(id)}
                 className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${
                   activeSection === id
-                    ? 'bg-violet-50 text-violet-800'
+                    ? 'bg-[#f7df4b] text-[#211d3b]'
                     : 'text-slate-500 hover:bg-slate-50'
                 }`}
               >
@@ -661,7 +661,7 @@ function App() {
         <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_250px] lg:px-8 lg:py-7"><main className="min-w-0 rounded-[26px] bg-[#f7f7f9] px-4 py-6 sm:px-6 sm:py-8">
           <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#211d3b]">
                 {isSuperAdmin ? 'Super-administration' : 'Vue boutique'}
               </p>
               <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
@@ -762,7 +762,7 @@ function App() {
                   <button
                     type="button"
                     onClick={() => void loadDashboard()}
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800"
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#211d3b] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#332d57]"
                   >
                     <RefreshCw size={15} />
                     Réessayer
