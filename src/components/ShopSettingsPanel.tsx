@@ -15,9 +15,10 @@ import {
   fetchCollaborators,
   fetchShopSettings,
   inviteCollaborator,
+  suggestDeliveryPlaces,
   updateShopSettings,
 } from '../services/api';
-import type { Collaborators, ShopSettings } from '../services/api';
+import type { Collaborators, DeliveryPlaceSuggestion, ShopSettings } from '../services/api';
 import { FacebookPageConnect } from './FacebookPageConnect';
 import { MetaPublicationImportsPanel } from './MetaPublicationImportsPanel';
 
@@ -32,6 +33,88 @@ function getErrorMessage(error: unknown): string {
 
 const fieldClass =
   'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100';
+
+
+interface DeliveryPlaceAutocompleteProps {
+  onSelect: (place: DeliveryPlaceSuggestion) => void;
+}
+
+function DeliveryPlaceAutocomplete({ onSelect }: DeliveryPlaceAutocompleteProps) {
+  const [query, setQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<DeliveryPlaceSuggestion[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const value = query.trim();
+    if (value.length < 3) {
+      setSuggestions([]);
+      setSearchError(null);
+      setSearching(false);
+      return;
+    }
+
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setSearching(true);
+      setSearchError(null);
+      try {
+        const results = await suggestDeliveryPlaces(value);
+        if (active) setSuggestions(results);
+      } catch {
+        if (active) {
+          setSuggestions([]);
+          setSearchError('Suggestions indisponibles. Vérifiez la connexion et réessayez.');
+        }
+      } finally {
+        if (active) setSearching(false);
+      }
+    }, 300);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [query]);
+
+  return (
+    <div className="relative sm:col-span-2">
+      <input
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Rechercher une ville, région, pays ou adresse…"
+        autoComplete="off"
+        className={fieldClass}
+        aria-label="Rechercher un lieu pour la zone de livraison"
+      />
+      {searching && <p className="mt-1 text-xs text-slate-500">Recherche des lieux…</p>}
+      {searchError && <p role="status" className="mt-1 text-xs text-rose-600">{searchError}</p>}
+      {!searching && query.trim().length >= 3 && suggestions.length === 0 && !searchError && (
+        <p className="mt-1 text-xs text-slate-500">Aucun lieu trouvé pour cette recherche.</p>
+      )}
+      {suggestions.length > 0 && (
+        <ul className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+          {suggestions.map((place, index) => (
+            <li key={`${place.address}-${index}`}>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelect(place);
+                  setQuery(place.address);
+                  setSuggestions([]);
+                }}
+                className="w-full rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-violet-50"
+              >
+                <span className="block font-medium">{place.city || place.region || place.country}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">{place.address}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export function ShopSettingsPanel() {
   const [settings, setSettings] = useState<ShopSettings | null>(null);
@@ -198,6 +281,25 @@ export function ShopSettingsPanel() {
               <div className="space-y-2">
                 {zones.map((zone, index) => (
                   <div key={`${index}-${zone.name}`} className="grid grid-cols-1 gap-2 rounded-xl border border-slate-100 p-3 sm:grid-cols-2">
+                    <DeliveryPlaceAutocomplete
+                      onSelect={(place) =>
+                        setZones((current) =>
+                          current.map((item, itemIndex) =>
+                            itemIndex === index
+                              ? {
+                                  ...item,
+                                  name: item.name || place.city || place.region || place.country,
+                                  countryCode: place.countryCode ?? '',
+                                  country: place.country,
+                                  region: place.region ?? '',
+                                  city: place.city ?? '',
+                                  postalCode: place.postalCode ?? '',
+                                }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
                     <input
                       required
                       value={zone.name}
