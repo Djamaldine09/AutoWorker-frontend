@@ -109,7 +109,7 @@ const sectionContent: Record<Section, { title: string; description: string }> = 
   },
   billing: {
     title: 'Abonnement',
-    description: 'Choisissez une offre et gérez votre facturation Stripe.',
+    description: 'Choisissez une offre et gérez votre abonnement.',
   },
   'meta-imports': {
     title: 'Publications Facebook & Instagram',
@@ -659,7 +659,7 @@ function App() {
                   </h2>
                   <p className="mx-auto mt-2 max-w-lg text-sm text-slate-500">{error}</p>
                   <p className="mt-2 text-xs text-slate-400">
-                    Vérifiez que l’API, MongoDB et les autorisations du compte sont disponibles.
+                    Veuillez vérifier votre connexion et réessayer. Si le problème persiste, contactez l’assistance.
                   </p>
                   <button
                     type="button"
