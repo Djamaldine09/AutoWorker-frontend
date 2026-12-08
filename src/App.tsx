@@ -843,6 +843,7 @@ function App() {
         </aside>
         </div>
       </div>
+      </div>
     </div>
   );
 }
