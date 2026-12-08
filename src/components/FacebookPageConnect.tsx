@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { LoaderCircle, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { connectFacebookPage, fetchFacebookPages, syncMetaPublications } from '../services/api';
+import { api, connectFacebookPage, fetchFacebookPages, syncMetaPublications } from '../services/api';
 import type { FacebookPageOption, ShopSettings } from '../services/api';
 
 interface FacebookAuthResponse {
@@ -53,6 +53,8 @@ export function FacebookPageConnect({
   meta,
   onConnected,
 }: FacebookPageConnectProps) {
+  const [instagramConnecting, setInstagramConnecting] = useState(false);
+  const [instagramError, setInstagramError] = useState<string | null>(null);
   const [sdkReady, setSdkReady] = useState(false);
   const [userAccessToken, setUserAccessToken] = useState<string | null>(null);
   const [pages, setPages] = useState<FacebookPageOption[]>([]);
@@ -117,6 +119,48 @@ export function FacebookPageConnect({
       }
     };
   }, []);
+
+  const connectInstagram = async () => {
+    setInstagramConnecting(true);
+    setInstagramError(null);
+    try {
+      const { data } = await api.post<{ url: string; state: string }>('/shop/instagram/start');
+      sessionStorage.setItem('autoworker.instagram.state', data.state);
+      window.location.assign(data.url);
+    } catch (error) {
+      setInstagramError(getErrorMessage(error));
+      setInstagramConnecting(false);
+    }
+  };
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const result = url.searchParams.get('instagram_oauth');
+    if (!result) return;
+    const state = url.searchParams.get('instagram_state');
+    const expectedState = sessionStorage.getItem('autoworker.instagram.state');
+    sessionStorage.removeItem('autoworker.instagram.state');
+    url.searchParams.delete('instagram_oauth');
+    url.searchParams.delete('instagram_state');
+    window.history.replaceState(null, '', url.toString());
+    if (result !== 'success' || !state || state !== expectedState) {
+      setInstagramError('Connexion Instagram annulée, expirée ou invalide. Veuillez réessayer.');
+      return;
+    }
+    setInstagramConnecting(true);
+    void api.post<ShopSettings>('/shop/instagram/complete', { state })
+      .then(async ({ data }) => {
+        onConnected(data);
+        try {
+          await syncMetaPublications();
+          setSyncMessage('Compte Instagram connecté et synchronisé.');
+        } catch {
+          setSyncMessage('Compte Instagram connecté. La synchronisation pourra être relancée.');
+        }
+      })
+      .catch((error: unknown) => setInstagramError(getErrorMessage(error)))
+      .finally(() => setInstagramConnecting(false));
+  }, [onConnected]);
 
   const loginAndLoadPages = () => {
     if (!window.FB || !sdkReady) return;
@@ -203,7 +247,7 @@ export function FacebookPageConnect({
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-pink-700">Instagram</p>
             <p className="mt-1 text-sm text-slate-700 [overflow-wrap:anywhere]">{meta.instagramConnected ? (meta.instagramUsername ? '@'+meta.instagramUsername : 'Compte professionnel associé') : 'Aucun compte professionnel associé'}</p>
-            {meta.instagramConnected && <p className={`mt-1 text-xs font-medium ${meta.connected ? 'text-emerald-700' : 'text-slate-500'}`}>{meta.connected ? 'Compte associé' : 'Reconnexion nécessaire'}</p>}
+            {meta.instagramConnected && <p className={`mt-1 text-xs font-medium ${meta.instagramConnected ? 'text-emerald-700' : 'text-slate-500'}`}>Compte connecté</p>}
           </div>
         </div>
       </div>
@@ -231,6 +275,16 @@ export function FacebookPageConnect({
         {loadingPages && <LoaderCircle size={16} className="animate-spin" />}
         {loadingPages ? 'Connexion à Facebook…' : meta.connected || meta.pageId ? 'Reconnecter Facebook' : 'Continuer avec Facebook'}
       </button>
+
+      <button
+        type="button"
+        onClick={() => void connectInstagram()}
+        disabled={instagramConnecting}
+        className="ml-0 inline-flex items-center justify-center gap-2 rounded-[35px] bg-gradient-to-r from-[#833ab4] via-[#c13584] to-[#e1306c] px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60 sm:ml-2"
+      >
+        {instagramConnecting ? 'Connexion à Instagram…' : meta.instagramConnected ? 'Reconnecter Instagram' : 'Continuer avec Instagram'}
+      </button>
+      {instagramError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{instagramError}</p>}
 
       {pages.length > 0 && (
         <div className="space-y-3">
