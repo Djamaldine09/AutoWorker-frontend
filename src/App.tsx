@@ -31,6 +31,7 @@ import { ShopSettingsPanel } from './components/ShopSettingsPanel';
 import { StatCard } from './components/StatCard';
 import { SuperAdminConsole } from './components/SuperAdminConsole';
 import {
+  api,
   acceptInvitation as acceptInvitationRequest,
   clearAccessToken,
   createOrder as createOrderRequest,
@@ -162,7 +163,25 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [metaSyncing, setMetaSyncing] = useState(false);
-  const [metaSyncStatus, setMetaSyncStatus] = useState<string | null>(null);
+  const [metaSyncStatus, setMetaSyncStatus] = useState<{ state: string; lastSuccessAt: string | null }>({ state: 'waiting', lastSuccessAt: null });
+  useEffect(() => {
+    if (user?.role !== 'shop_owner') return;
+    let cancelled = false;
+    let running = false;
+    const refresh = async () => {
+      if (running) return;
+      running = true;
+      try {
+        const { data } = await api.get<{ state: string; lastSuccessAt: string | null }>('/shop/meta/sync/status');
+        if (!cancelled) setMetaSyncStatus(data);
+      } catch {
+        if (!cancelled) setMetaSyncStatus((old) => ({ ...old, state: 'error' }));
+      } finally { running = false; }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 5000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [user]);
   const [savingProductId, setSavingProductId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ message: string; isError: boolean } | null>(
@@ -341,14 +360,14 @@ function App() {
   };
 
   const handleMetaSync = async () => {
+    if (metaSyncing) return;
     setMetaSyncing(true);
-    setMetaSyncStatus(null);
     try {
       const result = await syncMetaPublications();
-      const total = result.facebookImported + result.instagramImported;
-      setMetaSyncStatus(`Synchronisation terminée : ${total} publication(s) importée(s).`);
-    } catch (syncError) {
-      setMetaSyncStatus(`Échec de la synchronisation : ${getErrorMessage(syncError)}`);
+      setMetaSyncStatus({ state: result.connected ? 'synced' : 'disconnected', lastSuccessAt: result.connected ? new Date().toISOString() : null });
+      if (result.connected) await loadDashboard();
+    } catch {
+      setMetaSyncStatus((old) => ({ ...old, state: 'error' }));
     } finally {
       setMetaSyncing(false);
     }
@@ -599,16 +618,14 @@ function App() {
               <span className="hidden max-w-48 truncate text-sm font-medium text-slate-600 sm:inline">
                 {user.name}
               </span>
-{!isSuperAdmin && (
-                <button
-                  type="button"
-                  onClick={() => void handleMetaSync()}
-                  disabled={metaSyncing}
-                  title={metaSyncStatus ?? 'Synchroniser les publications Facebook et Instagram'}
-                  className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-medium text-[#211d3b] shadow-sm transition hover:bg-[#fff3a6] disabled:cursor-wait disabled:opacity-60"
-                >
-                  <RefreshCw size={15} className={metaSyncing ? 'animate-spin' : ''} />
-                  <span className="hidden sm:inline">{metaSyncing ? 'Synchronisation…' : 'Synchroniser'}</span>
+{user.role === 'shop_owner' && (
+                <button type="button" onClick={() => void handleMetaSync()}
+                  disabled={metaSyncing || metaSyncStatus.state === 'syncing' || metaSyncStatus.state === 'disconnected'}
+                  title={metaSyncStatus.lastSuccessAt ? 'Dernière synchronisation : ' + new Date(metaSyncStatus.lastSuccessAt).toLocaleTimeString('fr-FR') : 'Synchronisation automatique Meta'}
+                  aria-label="Relancer la synchronisation Meta"
+                  className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
+                  <RefreshCw size={15} className={metaSyncing || metaSyncStatus.state === 'syncing' ? 'animate-spin text-amber-600' : metaSyncStatus.state === 'synced' ? 'text-emerald-600' : metaSyncStatus.state === 'error' ? 'text-rose-600' : 'text-slate-400'} />
+                  <span className="hidden lg:inline">{metaSyncing || metaSyncStatus.state === 'syncing' ? 'Synchronisation…' : metaSyncStatus.state === 'synced' ? 'Synchronisé' : metaSyncStatus.state === 'error' ? 'Réessayer' : metaSyncStatus.state === 'disconnected' ? 'Meta non connecté' : 'En attente'}</span>
                 </button>
               )}
               <button
