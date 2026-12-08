@@ -121,7 +121,7 @@ export function ShopSettingsPanel() {
   const [collaborators, setCollaborators] = useState<Collaborators | null>(null);
   const [name, setName] = useState('');
   const [paymentInstructions, setPaymentInstructions] = useState('');
-  const [zones, setZones] = useState<Array<{ name: string; fee: number; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null }>>([]);
+  const [zones, setZones] = useState<Array<{ name: string; fee: number; currency?: 'EUR' | 'MGA'; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null }>>([]);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<'preparateur' | 'conseiller'>(
     'preparateur',
@@ -272,7 +272,7 @@ export function ShopSettingsPanel() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setZones((current) => [...current, { name: '', fee: 0, countryCode: '', country: '', region: '', city: '', postalCode: '' }])}
+                  onClick={() => setZones((current) => [...current, { name: '', fee: 0, currency: 'MGA', countryCode: '', country: '', region: '', city: '', postalCode: '' }])}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-violet-700 hover:text-violet-900"
                 >
                   <Plus size={14} /> Ajouter une zone
@@ -366,9 +366,21 @@ export function ShopSettingsPanel() {
                         aria-label={`Tarif de la zone ${index + 1}`}
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
-                        €
+                        {zone.currency === 'MGA' ? 'Ar' : '€'}
                       </span>
                     </label>
+                    <select
+                      aria-label={`Devise du tarif de la zone ${index + 1}`}
+                      value={zone.currency ?? 'EUR'}
+                      onChange={(event) => {
+                        const currency = event.target.value === 'MGA' ? 'MGA' : 'EUR';
+                        setZones(current => current.map((item, itemIndex) => itemIndex === index ? { ...item, currency, fee: 0 } : item));
+                      }}
+                      className={fieldClass}
+                    >
+                      <option value="MGA">Ariary (Ar)</option>
+                      <option value="EUR">Euro (€)</option>
+                    </select>
                     <button
                       type="button"
                       aria-label={`Supprimer la zone ${zone.name || index + 1}`}
