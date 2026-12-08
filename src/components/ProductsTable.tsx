@@ -10,7 +10,8 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { Product, ProductInput } from '../services/api';
+import { formatMoney } from '../services/api';
+import type { Currency, Product, ProductInput } from '../services/api';
 
 interface ProductsTableProps {
   products: Product[];
@@ -20,10 +21,6 @@ interface ProductsTableProps {
   onSaveProduct: (input: ProductInput, productId?: string) => Promise<boolean>;
 }
 
-const currency = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-});
 
 export function ProductsTable({
   products,
@@ -36,6 +33,7 @@ export function ProductsTable({
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
+  const [currency, setCurrency] = useState<Currency>('EUR');
   const [stockQuantity, setStockQuantity] = useState('');
   const [linkedPostIds, setLinkedPostIds] = useState('');
   const [savingForm, setSavingForm] = useState(false);
@@ -51,6 +49,7 @@ export function ProductsTable({
     setEditingProductId(null);
     setName('');
     setPrice('');
+    setCurrency('EUR');
     setStockQuantity('');
     setLinkedPostIds('');
   };
@@ -59,6 +58,7 @@ export function ProductsTable({
     setEditingProductId(product._id);
     setName(product.name);
     setPrice(String(product.price));
+    setCurrency(product.currency ?? 'EUR');
     setStockQuantity(String(product.stockQuantity));
     setLinkedPostIds(product.linkedPostIds?.join('\n') ?? '');
   };
@@ -71,6 +71,7 @@ export function ProductsTable({
         {
           name: name.trim(),
           price: Number(price),
+          currency,
           stockQuantity: Number(stockQuantity),
           linkedPostIds: [
             ...new Set(
@@ -124,6 +125,7 @@ export function ProductsTable({
                   setEditingProductId('');
                   setName('');
                   setPrice('');
+    setCurrency('EUR');
                   setStockQuantity('');
                   setLinkedPostIds('');
                 }
@@ -140,7 +142,7 @@ export function ProductsTable({
       {canManageProducts && editingProductId !== null && (
         <form
           onSubmit={(event) => void saveProduct(event)}
-          className="grid gap-3 border-b border-slate-100 bg-violet-50/40 p-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-[minmax(0,2fr)_1fr_1fr_auto]"
+          className="grid gap-3 border-b border-slate-100 bg-violet-50/40 p-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr]"
         >
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-slate-600">
@@ -156,7 +158,7 @@ export function ProductsTable({
           </label>
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-slate-600">
-              Prix (€)
+              Prix
             </span>
             <input
               required
@@ -167,6 +169,13 @@ export function ProductsTable({
               onChange={(event) => setPrice(event.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
             />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-slate-600">Devise</span>
+            <select value={currency} onChange={(event) => setCurrency(event.target.value as Currency)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+              <option value="EUR">Euro (€)</option>
+              <option value="MGA">Ariary (Ar)</option>
+            </select>
           </label>
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-slate-600">
@@ -254,7 +263,7 @@ export function ProductsTable({
                       {product.name}
                     </h3>
                     <p className="mt-1 text-sm text-slate-500">
-                      {currency.format(product.price)}
+                      {formatMoney(product.price, product.currency)}
                     </p>
                   </div>
                 </div>
