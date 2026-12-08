@@ -1,7 +1,7 @@
 import { PackageOpen, Plus, Save, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { recognizeDeliveryAddress } from '../services/api';
+import { formatMoney, recognizeDeliveryAddress } from '../services/api';
 import type {
   CreateOrderInput,
   DeliveryRecognitionResult,
@@ -33,10 +33,6 @@ const statusStyles: Record<OrderStatus, string> = {
   cancelled: 'bg-slate-100 text-slate-600 ring-slate-200',
 };
 
-const currency = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-});
 
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'medium',
@@ -106,6 +102,12 @@ export function OrdersTable({
   };
 
   const availableProducts = products.filter((product) => product.isAvailable);
+  const selectedCurrencies = new Set(items.flatMap(item => {
+    const product = products.find(candidate => candidate._id === item.productId);
+    return product ? [product.currency ?? 'EUR'] : [];
+  }));
+  const mixedCurrencies = selectedCurrencies.size > 1;
+  const orderCurrency = [...selectedCurrencies][0] ?? 'EUR';
   const estimatedTotal = items.reduce((total, item) => {
     const product = products.find((candidate) => candidate._id === item.productId);
     return total + (product?.price ?? 0) * item.quantity;
@@ -196,7 +198,7 @@ export function OrdersTable({
                     <p className={`mt-1 text-xs ${deliveryRecognition.deliveryAvailable ? 'text-emerald-700' : 'text-amber-700'}`}>
                       {deliveryRecognition.message}
                       {deliveryRecognition.location && <span className="block min-w-0">{[deliveryRecognition.location.city, deliveryRecognition.location.region, deliveryRecognition.location.country].filter(Boolean).join(', ')}</span>}
-                      {deliveryRecognition.deliveryZone && <span className="block font-semibold">Zone : {deliveryRecognition.deliveryZone.name} · Livraison : {currency.format(deliveryRecognition.deliveryZone.fee)}</span>}
+                      {deliveryRecognition.deliveryZone && <span className="block font-semibold">Zone : {deliveryRecognition.deliveryZone.name} · Livraison : {formatMoney(deliveryRecognition.deliveryZone.fee, 'EUR')}</span>}
                     </p>
                   )}
                 </label>
@@ -247,7 +249,7 @@ export function OrdersTable({
                           <option value="">Choisir un produit disponible</option>
                           {availableProducts.map((product) => (
                             <option key={product._id} value={product._id}>
-                              {product.name} · {currency.format(product.price)} ·{' '}
+                              {product.name} · {formatMoney(product.price, product.currency)} ·{' '}
                               {product.stockQuantity} en stock
                             </option>
                           ))}
@@ -300,12 +302,12 @@ export function OrdersTable({
 
               <div className="flex flex-col gap-3 border-t border-violet-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm font-semibold text-slate-700">
-                  Total estimé : {currency.format(estimatedTotal)}
+                  {mixedCurrencies ? 'Créez une commande séparée pour chaque devise.' : `Total estimé : ${formatMoney(estimatedTotal, orderCurrency)}`}
                 </p>
                 <button
                   type="submit"
                   disabled={
-                    savingOrder ||
+                    savingOrder || mixedCurrencies ||
                     availableProducts.length === 0 ||
                     items.some((item) => !item.productId)
                   }
@@ -383,7 +385,7 @@ export function OrdersTable({
                     </td>
                     <td className="block min-w-0 font-semibold text-slate-800 lg:table-cell lg:whitespace-nowrap lg:px-6 lg:py-4">
                       <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Montant</span>
-                      {currency.format(order.totalAmount)}
+                      {formatMoney(order.totalAmount, order.currency)}
                     </td>
                     <td className="block min-w-0 break-words lg:table-cell lg:px-6 lg:py-4">
                       <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Statut</span>
