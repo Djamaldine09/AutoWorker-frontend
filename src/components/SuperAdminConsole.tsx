@@ -13,6 +13,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
+  api,
   createManagedShop,
   fetchConfigurationStatus,
   fetchManagedShops,
@@ -51,6 +52,10 @@ function StatusIndicator({ configured }: { configured: boolean }) {
 }
 
 export function SuperAdminConsole() {
+  const [users, setUsers] = useState<Array<{id:string; name:string; email:string; role:string; active:boolean}>>([]);
+  const [activity, setActivity] = useState<{shops:Array<{_id:string;total:number}>;users:Array<{_id:string;total:number}>}>({shops:[],users:[]});
+  const [tab, setTab] = useState('overview');
+  const [search, setSearch] = useState('');
   const [overview, setOverview] = useState<PlatformOverview | null>(null);
   const [shops, setShops] = useState<ManagedShop[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,6 +76,9 @@ export function SuperAdminConsole() {
       ]);
       setOverview({ ...nextOverview, globalConfiguration: configuration });
       setShops(nextShops);
+      const [u, a] = await Promise.all([api.get('/admin/users'), api.get('/admin/activity')]);
+      setUsers(u.data);
+      setActivity(a.data);
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     } finally {
@@ -80,6 +88,8 @@ export function SuperAdminConsole() {
 
   useEffect(() => {
     void load();
+    const timer = window.setInterval(() => void load(), 30000);
+    return () => window.clearInterval(timer);
   }, [load]);
 
   const submitShop = async (event: FormEvent<HTMLFormElement>) => {
@@ -124,8 +134,23 @@ export function SuperAdminConsole() {
     }
   };
 
+  const toggleUser = async (id: string, active: boolean) => {
+    if (!window.confirm(active ? 'Réactiver cet utilisateur ?' : 'Désactiver cet utilisateur ?')) return;
+    try { await api.patch('/admin/users/' + encodeURIComponent(id) + '/active', {active}); await load(); }
+    catch (e) { setError(getErrorMessage(e)); }
+  };
+  const billingShops = shops as Array<ManagedShop & {papiPeriodEnd?:string|null;subscriptionPeriodEnd?:string|null;papiLastPaymentReference?:string|null}>;
+  const date = (value?:string|null) => value ? new Date(value).toLocaleDateString('fr-FR') : '—';
+  const matches = (value:string) => value.toLowerCase().includes(search.toLowerCase());
+  const months = Array.from(new Set([...activity.shops,...activity.users].map(x=>x._id))).sort();
+  const maximum = Math.max(1,...activity.shops.map(x=>x.total),...activity.users.map(x=>x.total));
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
+      <nav className="flex flex-wrap gap-2" aria-label="Administration">
+        {[['overview','Vue générale'],['users','Utilisateurs'],['subscriptions','Abonnements'],['payments','Paiements'],['system','Surveillance']].map(([id,label])=>(
+          <button key={id} type="button" onClick={()=>{setTab(id);setSearch('');}} className={`rounded-xl px-3 py-2 text-sm font-semibold ${tab===id?'bg-[#ffe66b] text-[#211d3b]':'bg-slate-100 text-slate-600'}`}>{label}</button>
+        ))}
+      </nav>
       {error && (
         <div
           role="alert"
@@ -148,6 +173,43 @@ export function SuperAdminConsole() {
         </p>
       )}
 
+      {tab === 'users' && <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 p-4">
+        <h2 className="font-semibold">Gestion des utilisateurs</h2>
+        <input className="w-full min-w-0 rounded-xl border p-3 text-sm" placeholder="Rechercher un utilisateur" value={search} onChange={e=>setSearch(e.target.value)} />
+        {users.filter(u=>matches(u.name+' '+u.email)).map(u=><article key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-3">
+          <div className="min-w-0 [overflow-wrap:anywhere]"><p className="font-medium">{u.name}</p><p className="text-xs text-slate-500">{u.email} · {u.role} · {u.active?'Actif':'Inactif'}</p></div>
+          {u.role!=='super_admin'&&<button className="rounded-lg border px-3 py-2 text-xs" onClick={()=>void toggleUser(u.id,!u.active)}>{u.active?'Désactiver':'Réactiver'}</button>}
+        </article>)}
+      </section>}
+      {tab === 'subscriptions' && <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 p-4">
+        <h2 className="font-semibold">Suivi des abonnements</h2>
+        <input className="w-full min-w-0 rounded-xl border p-3 text-sm" placeholder="Rechercher une boutique" value={search} onChange={e=>setSearch(e.target.value)} />
+        {billingShops.filter(s=>matches(s.name+' '+s.ownerEmail)).map(s=><article key={s.id} className="space-y-1 border-b py-3 [overflow-wrap:anywhere]">
+          <p className="font-medium">{s.name}</p><p className="text-sm">Stripe : {s.subscriptionStatus} · échéance : {date(s.subscriptionPeriodEnd)}</p>
+          <p className="text-sm">PAPI : {s.papiPeriodEnd&&new Date(s.papiPeriodEnd)>new Date()?'Actif':s.papiPeriodEnd?'Expiré':'Non activé'} · échéance : {date(s.papiPeriodEnd)}</p>
+        </article>)}
+      </section>}
+      {tab === 'payments' && <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 p-4">
+        <h2 className="font-semibold">Derniers paiements PAPI connus</h2>
+        <p className="text-xs text-slate-500">Dernière référence enregistrée par boutique uniquement. Historique complet Stripe/PAPI et montants non disponibles.</p>
+        {billingShops.filter(s=>s.papiLastPaymentReference).map(s=><article key={s.id} className="border-b py-3 [overflow-wrap:anywhere]"><p className="font-medium">{s.name}</p><p className="text-xs">{s.papiLastPaymentReference}</p></article>)}
+        {!billingShops.some(s=>s.papiLastPaymentReference)&&<p className="text-sm text-slate-500">Aucune référence enregistrée.</p>}
+      </section>}
+      {tab === 'system' && <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 p-4">
+        <h2 className="font-semibold">Surveillance système</h2>
+        <p className="text-sm">Boutiques Meta connectées : {overview?.connectedMetaPages??'—'}</p>
+        <p className="text-sm">API et MongoDB : {error?'Vérification impossible':overview?'Dernière lecture réussie':'En attente'}</p>
+        {overview && Object.entries(overview.globalConfiguration).filter(([,v])=>typeof v==='boolean').map(([k,v])=><div key={k} className="flex flex-wrap justify-between gap-2 text-sm"><span>{k.replace('Configured','')}</span><StatusIndicator configured={v===true}/></div>)}
+        <p className="text-xs text-slate-500">La configuration ne garantit pas la disponibilité des API externes.</p>
+        {shops.filter(s=>s.metaConnected).map(s=><div key={s.id} className="border-t pt-2 text-sm [overflow-wrap:anywhere]">{s.name} · {s.lastWebhookStatus??'Aucun événement'} · {date(s.lastWebhookAt)}</div>)}
+      </section>}
+      {tab === 'overview' && <>
+      <section className="min-w-0 rounded-2xl border border-slate-200 p-4">
+        <h2 className="font-semibold">Inscriptions mensuelles (180 derniers jours)</h2>
+        <p className="mt-1 text-sm text-slate-500">Utilisateurs actifs : {overview?.totalUsers??'—'}</p>
+        {months.length===0&&<p className="mt-3 text-sm text-slate-500">Aucune inscription sur la période.</p>}
+        {months.map(m=><div key={m} className="mt-3 text-xs"><p>{m}</p>{[['Boutiques',activity.shops.find(x=>x._id===m)?.total??0],['Utilisateurs',activity.users.find(x=>x._id===m)?.total??0]].map(([label,count])=><div key={label} className="mt-1 flex items-center gap-2"><span className="w-24 shrink-0">{label}</span><div className="h-2 flex-1 rounded bg-slate-100"><div className="h-2 rounded bg-violet-500" style={{width: (Number(count)/maximum*100)+'%'}}/></div><span>{count}</span></div>)}</div>)}
+      </section>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: 'Boutiques actives', value: overview?.activeShops ?? '—' },
@@ -367,6 +429,7 @@ export function SuperAdminConsole() {
           </section>
         </div>
       </div>
+      </>}
     </div>
   );
 }
