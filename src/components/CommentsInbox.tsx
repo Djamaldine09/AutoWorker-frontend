@@ -54,9 +54,11 @@ export function CommentsInbox({ comments }: CommentsInboxProps) {
         ) : filtered.map((comment) => (
           <article key={comment._id} className="border-b border-slate-100 p-5 last:border-b-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`inline-flex rounded-md px-2 py-1 text-[11px] font-bold ${comment.platform === 'facebook' ? 'bg-blue-50 text-blue-700' : 'bg-pink-50 text-pink-700'}`}>{comment.platform === 'facebook' ? 'f Facebook' : '◎ Instagram'}</span>
+              <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold ${comment.platform === 'facebook' ? 'bg-blue-50 text-[#0866ff]' : 'bg-pink-50 text-pink-700'}`}>
+                <img src={comment.platform === 'facebook' ? '/facebook-icon.svg' : '/instagram-icon.svg'} alt="" width={18} height={18} className="size-[18px] shrink-0 object-contain" />
+                {comment.platform === 'facebook' ? 'Facebook' : 'Instagram'}
+              </span>
               <span className="text-sm font-semibold text-slate-800">{comment.commenterName || 'Client'}</span>
-              <span className="text-xs text-slate-400">· {comment.platform === 'facebook' ? 'Facebook' : 'Instagram'}</span>
               <time className="ml-auto text-xs text-slate-400">{dateFormatter.format(new Date(comment.receivedAt))}</time>
             </div>
             <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{comment.message}</p>
