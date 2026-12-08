@@ -250,9 +250,9 @@ export function SuperAdminConsole({ name, email, onLogout }: { name: string; ema
       {tab === 'system' && <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 p-4">
         <h2 className="font-semibold">Surveillance système</h2>
         <p className="text-sm">Boutiques Meta connectées : {overview?.connectedMetaPages??'—'}</p>
-        <p className="text-sm">API et MongoDB : {error?'Vérification impossible':overview?'Dernière lecture réussie':'En attente'}</p>
+        <p className="text-sm">Accès aux données : {error?'Vérification impossible':overview?'Dernière vérification réussie':'En attente'}</p>
         {overview && Object.entries(overview.globalConfiguration).filter(([,v])=>typeof v==='boolean').map(([k,v])=><div key={k} className="flex flex-wrap justify-between gap-2 text-sm"><span>{k.replace('Configured','')}</span><StatusIndicator configured={v===true}/></div>)}
-        <p className="text-xs text-slate-500">La configuration ne garantit pas la disponibilité des API externes.</p>
+        <p className="text-xs text-slate-500">Une intégration configurée peut être temporairement indisponible.</p>
         {shops.filter(s=>s.metaConnected).map(s=><div key={s.id} className="border-t pt-2 text-sm [overflow-wrap:anywhere]">{s.name} · {s.lastWebhookStatus??'Aucun événement'} · {date(s.lastWebhookAt)}</div>)}
       </section>}
       {tab === 'overview' && <>
@@ -435,7 +435,7 @@ export function SuperAdminConsole({ name, email, onLogout }: { name: string; ema
               <div>
                 <h2 className="font-semibold text-slate-900">Configuration globale</h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Secrets maintenus dans l’environnement serveur.
+                  Configuration sécurisée des intégrations.
                 </p>
               </div>
             </div>
@@ -461,8 +461,7 @@ export function SuperAdminConsole({ name, email, onLogout }: { name: string; ema
             </div>
             <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">
               <ShieldAlert size={15} className="mt-0.5 shrink-0" />
-              Modifiez les clés via l’environnement et redémarrez l’API. Les valeurs
-              secrètes ne sont jamais renvoyées au navigateur.
+              Les identifiants de connexion sont protégés. La configuration est réservée aux administrateurs techniques.
             </div>
           </section>
 
@@ -472,7 +471,7 @@ export function SuperAdminConsole({ name, email, onLogout }: { name: string; ema
                 <Webhook size={19} />
               </span>
               <div>
-                <h2 className="font-semibold text-slate-900">Webhooks Meta</h2>
+                <h2 className="font-semibold text-slate-900">Activité des intégrations Meta</h2>
                 <p className="mt-0.5 text-xs text-slate-500">
                   État du dernier événement reçu.
                 </p>
@@ -493,7 +492,7 @@ export function SuperAdminConsole({ name, email, onLogout }: { name: string; ema
                     dateStyle: 'medium',
                     timeStyle: 'short',
                   }).format(new Date(overview.webhooks.lastReceivedAt))
-                : 'Aucun webhook reçu.'}
+                : 'Aucun événement reçu.'}
             </p>
           </section>
         </div>
