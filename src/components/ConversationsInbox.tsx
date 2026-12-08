@@ -121,7 +121,7 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
                 <h3 className="text-sm font-semibold text-slate-900 [overflow-wrap:anywhere]">
                   {selectedConversation.senderId}
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-500">Historique stocké dans MongoDB</p>
+                <p className="mt-0.5 text-xs text-slate-500">Historique des échanges</p>
               </div>
               <div className="flex w-full min-w-0 flex-wrap gap-2">
                 {selectedConversation.status !== 'ai_handling' ? (
