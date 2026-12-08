@@ -484,12 +484,22 @@ export async function fetchSubscription() {
     periodEnd: string | null;
     billingConfigured: boolean;
     customerConfigured: boolean;
+    papiConfigured: boolean;
+    papiAmount: number | null;
+    papiPending: boolean;
+    papiPeriodEnd: string | null;
+    stripeActive: boolean;
   }>('/billing/subscription');
   return data;
 }
 
 export async function startCheckout(priceId: string): Promise<{ url: string }> {
   const { data } = await api.post<{ url: string }>('/billing/checkout', { priceId });
+  return data;
+}
+
+export async function startPapiCheckout(): Promise<{ url: string }> {
+  const { data } = await api.post<{ url: string }>('/billing/papi/checkout');
   return data;
 }
 
