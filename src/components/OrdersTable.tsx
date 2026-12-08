@@ -142,7 +142,7 @@ export function OrdersTable({
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="block min-w-0">
                   <span className="mb-1.5 block text-xs font-medium text-slate-600">
-                    Identifiant du contact (Meta)
+                    Identifiant du contact
                   </span>
                   <input
                     required
@@ -355,7 +355,7 @@ export function OrdersTable({
                         #{order._id.slice(-6).toUpperCase()}
                       </span>
                       <p className="mt-1 text-xs text-slate-400">
-                        <span className="font-medium text-slate-500">ID contact Meta :</span> {order.customerSenderId}
+                        <span className="font-medium text-slate-500">Référence contact :</span> {order.customerSenderId}
                       </p>
                     </td>
                     <td className="block min-w-0 break-words lg:table-cell lg:px-6 lg:py-4">
@@ -430,7 +430,6 @@ export function OrdersTable({
             {orders.length} commande{orders.length > 1 ? 's' : ''} chargée
             {orders.length > 1 ? 's' : ''}
           </span>
-          <span>Synchronisé avec MongoDB</span>
         </div>
       </div>
     </div>
