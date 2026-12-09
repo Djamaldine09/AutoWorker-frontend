@@ -134,7 +134,7 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
             </p>
             <a
               href="/register"
-              className="mt-1 inline-flex min-h-11 items-center justify-center rounded-md px-3 text-sm font-semibold text-[#1d4ed8] underline underline-offset-4 hover:text-[#1e40af] focus-visible:outline-2 focus-visible:outline-[#56721b]"
+              className="mt-1 inline-flex min-h-11 items-center justify-center rounded-md px-3 text-sm font-bold text-black underline decoration-[#B5F000] decoration-2 underline-offset-4 hover:decoration-[#B5F000] focus-visible:outline-2 focus-visible:outline-[#56721b]"
             >
               Créer un compte boutique
             </a>
