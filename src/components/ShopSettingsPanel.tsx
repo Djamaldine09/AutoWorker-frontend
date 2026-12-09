@@ -520,12 +520,7 @@ export function ShopSettingsPanel() {
                 <Link2 size={19} />
               </span>
               <div>
-                <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-slate-900">
-                  <span>Connexion</span>
-                  <img src={import.meta.env.BASE_URL + 'facebook-wordmark.svg'} alt="Facebook" className="h-5 w-[88px] shrink-0 object-contain" />
-                  <span>et</span>
-                  <img src={import.meta.env.BASE_URL + 'instagram-wordmark.svg'} alt="Instagram" className="h-6 w-[88px] shrink-0 object-contain" />
-                </h2>
+                <h2 className="font-semibold text-slate-900">Connexion Facebook et Instagram</h2>
                 <p className="mt-0.5 text-xs text-slate-500">
                   Connectez une Page Facebook ; AutoWorker détectera automatiquement le compte Instagram professionnel associé.
                 </p>
