@@ -52,6 +52,9 @@ export function OrdersTable({
   onStatusChange,
 }: OrdersTableProps) {
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [orderQuery, setOrderQuery] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | OrderStatus>('all');
+  const filteredOrders = orders.filter(order => (orderStatusFilter === 'all' || order.status === orderStatusFilter) && [order._id, order.customerName, order.customerSenderId, order.deliveryAddress, ...order.items.map(item => item.productName)].some(value => String(value ?? '').toLocaleLowerCase('fr-FR').includes(orderQuery.trim().toLocaleLowerCase('fr-FR'))));
   const [paymentError, setPaymentError] = useState('');
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [proofPreview, setProofPreview] = useState<{ orderId: string; hash: string; url: string } | null>(null);
@@ -188,7 +191,7 @@ export function OrdersTable({
             </div>}
             {previewOrder?.papiOrderReference && <p className="mt-3 text-sm text-slate-600">Cette commande est liée à Papi. Seul le statut de paiement confirmé par Papi permet de valider la commande.</p>}
             {previewOrder?.paymentStatus === 'review' && previewOrder.status === 'pending' && !previewOrder.papiOrderReference && (
-              <div className="mt-4 space-y-3 border-t border-slate-200 pt-3">
+              <div className="mt-4 space-y-3 border-t border-[#e4e6df] pt-3">
                 <p className="text-sm text-slate-600">Une capture ne prouve pas la réception des fonds. Vérifiez la transaction directement dans votre compte de paiement.</p>
                 <label className="flex gap-2 text-sm"><input type="checkbox" checked={fundsReceived} onChange={event => setFundsReceived(event.target.checked)}/> J’ai vérifié la réception réelle du montant et de la référence sur le compte de la boutique.</label>
                 <div className="flex flex-wrap gap-2">
@@ -201,7 +204,7 @@ export function OrdersTable({
         </div>
       )}
       {canCreateOrders && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/30">
+        <section className="overflow-hidden rounded-2xl border border-[#e4e6df] bg-white shadow-sm">
           <div className="flex flex-col items-stretch gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               <h2 className="font-semibold text-slate-900">Gestion des commandes</h2>
@@ -215,7 +218,7 @@ export function OrdersTable({
                 if (showCreateForm) resetForm();
                 setShowCreateForm((current) => !current);
               }}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-violet-700 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[35px] bg-[#171914] px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#30362a]"
             >
               {showCreateForm ? <X size={16} /> : <Plus size={16} />}
               {showCreateForm ? 'Fermer' : 'Nouvelle commande'}
@@ -224,7 +227,7 @@ export function OrdersTable({
           {showCreateForm && (
             <form
               onSubmit={(event) => void createOrder(event)}
-              className="space-y-4 border-t border-slate-100 bg-violet-50/40 p-5 sm:px-6"
+              className="space-y-4 border-t border-[#eceee7] bg-[#f0f6df]/40 p-5 sm:px-6"
             >
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="block min-w-0">
@@ -236,7 +239,7 @@ export function OrdersTable({
                     maxLength={200}
                     value={customerSenderId}
                     onChange={(event) => setCustomerSenderId(event.target.value)}
-                    className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                    className="w-full min-w-0 max-w-full rounded-xl border border-[#e4e6df] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#56721b] focus:ring-2 focus:ring-[#d9e9ba]"
                   />
                   <span className="mt-1 block text-[11px] text-slate-500">Pour les commandes créées par l’IA depuis Messenger ou Instagram, cet identifiant est rempli automatiquement.</span>
                 </label>
@@ -249,7 +252,7 @@ export function OrdersTable({
                     maxLength={120}
                     value={customerName}
                     onChange={(event) => setCustomerName(event.target.value)}
-                    className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                    className="w-full min-w-0 max-w-full rounded-xl border border-[#e4e6df] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#56721b] focus:ring-2 focus:ring-[#d9e9ba]"
                   />
                 </label>
                 <label className="block min-w-0">
@@ -261,7 +264,7 @@ export function OrdersTable({
                     maxLength={300}
                     value={deliveryAddress}
                     onChange={(event) => { setDeliveryAddress(event.target.value); setOrderQuote(null); setRecognitionError(null); }}
-                    className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                    className="w-full min-w-0 max-w-full rounded-xl border border-[#e4e6df] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#56721b] focus:ring-2 focus:ring-[#d9e9ba]"
                   />
                 </label>
               </div>
@@ -278,7 +281,7 @@ export function OrdersTable({
                         { productId: '', quantity: 1 },
                       ])
                     }
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-violet-700 hover:text-violet-900 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#374e16] hover:text-[#23350a] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Plus size={14} /> Ajouter un article
                   </button>
@@ -306,7 +309,7 @@ export function OrdersTable({
                               ),
                             )
                           }
-                          className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                          className="w-full min-w-0 max-w-full rounded-xl border border-[#e4e6df] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#56721b] focus:ring-2 focus:ring-[#d9e9ba]"
                         >
                           <option value="">Choisir un produit disponible</option>
                           {availableProducts.map((product) => (
@@ -336,7 +339,7 @@ export function OrdersTable({
                             )
                           }
                           aria-label={`Quantité de l’article ${index + 1}`}
-                          className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                          className="w-full min-w-0 max-w-full rounded-xl border border-[#e4e6df] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#56721b] focus:ring-2 focus:ring-[#d9e9ba]"
                         />
                       </label>
                       <button
@@ -348,7 +351,7 @@ export function OrdersTable({
                           )
                         }
                         aria-label={`Supprimer l’article ${index + 1}`}
-                        className="grid size-10 place-items-center rounded-xl border border-slate-200 text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="grid size-10 place-items-center rounded-xl border border-[#e4e6df] text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -362,7 +365,7 @@ export function OrdersTable({
                 )}
               </div>
 
-              <div className="flex flex-col gap-3 border-t border-violet-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 border-t border-[#e0e9cb] pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1 text-sm text-slate-700">
                   {mixedCurrencies ? <p className="text-rose-600">Créez une commande séparée pour chaque devise.</p> : validQuote ? (
                     <>
@@ -372,7 +375,7 @@ export function OrdersTable({
                     </>
                   ) : <p>Calculez le total avec les frais de livraison avant de créer la commande.</p>}
                   {recognitionError && <p className="text-xs text-rose-600">{recognitionError}</p>}
-                  <button type="button" disabled={recognizingAddress || savingOrder || recognizingAddress || !validQuote || mixedCurrencies || !deliveryAddress.trim() || items.some(item => !item.productId || !Number.isInteger(item.quantity) || item.quantity < 1)} onClick={() => void calculateQuote()} className="rounded-lg border border-violet-200 px-3 py-2 text-xs font-semibold text-violet-700 disabled:opacity-50">
+                  <button type="button" disabled={recognizingAddress || savingOrder || recognizingAddress || !validQuote || mixedCurrencies || !deliveryAddress.trim() || items.some(item => !item.productId || !Number.isInteger(item.quantity) || item.quantity < 1)} onClick={() => void calculateQuote()} className="rounded-lg border border-[#d7e7b6] px-3 py-2 text-xs font-semibold text-[#374e16] disabled:opacity-50">
                     {recognizingAddress ? 'Calcul en cours…' : 'Calculer le total'}
                   </button>
                 </div>
@@ -383,7 +386,7 @@ export function OrdersTable({
                     availableProducts.length === 0 ||
                     items.some((item) => !item.productId)
                   }
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-wait disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#171914] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#30362a] disabled:cursor-wait disabled:opacity-60"
                 >
                   <Save size={16} />
                   {savingOrder ? 'Création…' : 'Créer la commande'}
@@ -394,37 +397,44 @@ export function OrdersTable({
         </section>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/30">
-        {orders.length === 0 ? (
+      <div className="min-w-0 overflow-hidden rounded-xl border border-[#e4e6df] bg-white">
+        <div className="flex min-w-0 flex-col gap-3 border-b border-[#eceee7] p-4 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
+          <div><h2 className="font-semibold text-slate-900">Liste des commandes</h2><p className="mt-1 text-xs text-slate-500">{filteredOrders.length} sur {orders.length} commande(s) chargée(s)</p></div>
+          <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_160px]">
+            <input aria-label="Rechercher une commande" type="search" value={orderQuery} onChange={event => setOrderQuery(event.target.value)} placeholder="Client, référence, article…" className="min-w-0 rounded-lg border border-[#e4e6df] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#56721b] focus:ring-2 focus:ring-[#d9e9ba]" />
+            <select aria-label="Filtrer les commandes" value={orderStatusFilter} onChange={event => setOrderStatusFilter(event.target.value as typeof orderStatusFilter)} className="min-w-0 rounded-lg border border-[#e4e6df] bg-white px-3 py-2.5 text-sm"><option value="all">Tous les statuts</option>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+          </div>
+        </div>
+        {filteredOrders.length === 0 ? (
           <div className="grid min-h-72 place-items-center px-6 text-center">
             <div>
               <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-500">
                 <PackageOpen size={22} />
               </span>
-              <h3 className="mt-4 font-semibold text-slate-900">Aucune commande</h3>
+              <h3 className="mt-4 font-semibold text-slate-900">{orders.length === 0 ? "Aucune commande" : "Aucun résultat"}</h3>
               <p className="mt-1 text-sm text-slate-500">
-                Les commandes enregistrées apparaîtront ici.
+                {orders.length === 0 ? 'Les commandes enregistrées apparaîtront ici.' : 'Modifiez votre recherche ou le filtre de statut.'}
               </p>
             </div>
           </div>
         ) : (
           <div className="min-w-0 max-w-full overflow-x-auto">
-            <table className="block w-full text-left lg:table lg:min-w-[760px] lg:border-collapse">
-              <thead className="hidden bg-slate-50/80 lg:table-header-group">
-                <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  <th className="px-6 py-4">Commande</th>
-                  <th className="px-6 py-4">Client</th>
-                  <th className="px-6 py-4">Articles</th>
-                  <th className="px-6 py-4">Date</th>
-                  <th className="px-6 py-4">Montant</th>
-                  <th className="px-6 py-4">Statut</th>
+            <table className="block w-full text-left xl:table xl:min-w-[760px] xl:border-collapse">
+              <thead className="hidden bg-slate-50/80 xl:table-header-group">
+                <tr className="border-b border-[#e4e6df] text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <th className="px-4 py-3">Commande</th>
+                  <th className="px-4 py-3">Client</th>
+                  <th className="px-4 py-3">Articles</th>
+                  <th className="px-4 py-3">Date</th>
+                  <th className="px-4 py-3">Montant</th>
+                  <th className="px-4 py-3">Statut</th>
                 </tr>
               </thead>
-              <tbody className="block divide-y divide-slate-100 lg:table-row-group">
-                {orders.map((order) => (
-                  <tr key={order._id} className="grid min-w-0 grid-cols-1 gap-2 p-4 transition-colors hover:bg-slate-50/70 sm:grid-cols-2 lg:table-row lg:p-0">
-                    <td className="block min-w-0 break-words lg:table-cell lg:px-6 lg:py-4">
-                      <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Commande</span>
+              <tbody className="block divide-y divide-[#eceee7] xl:table-row-group">
+                {filteredOrders.map((order) => (
+                  <tr key={order._id} className="grid min-w-0 grid-cols-1 gap-4 p-4 transition-colors hover:bg-slate-50/70 sm:grid-cols-2 xl:table-row xl:p-0">
+                    <td className="block min-w-0 break-words xl:table-cell xl:px-4 xl:py-4">
+                      <span className="mb-1 block text-xs font-medium text-slate-500 xl:hidden">Commande</span>
                       <span className="font-semibold text-slate-800">
                         #{order._id.slice(-6).toUpperCase()}
                       </span>
@@ -432,16 +442,16 @@ export function OrdersTable({
                         <span className="font-medium text-slate-500">Référence contact :</span> {order.customerSenderId}
                       </p>
                     </td>
-                    <td className="block min-w-0 break-words lg:table-cell lg:px-6 lg:py-4">
-                      <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Client</span>
+                    <td className="block min-w-0 break-words xl:table-cell xl:px-4 xl:py-4">
+                      <span className="mb-1 block text-xs font-medium text-slate-500 xl:hidden">Client</span>
                       <p className="font-medium text-slate-800">{order.customerName}</p>
-                      <p className="mt-1 break-words lg:max-w-48 lg:truncate text-xs text-slate-500">
+                      <p className="mt-1 break-words xl:max-w-48 xl:truncate text-xs text-slate-500">
                         {order.deliveryAddress}
                       </p>
                     </td>
-                    <td className="block min-w-0 break-words lg:table-cell lg:px-6 lg:py-4">
-                      <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Articles</span>
-                      <p className="break-words lg:max-w-52 lg:truncate text-sm text-slate-700">
+                    <td className="block min-w-0 break-words xl:table-cell xl:px-4 xl:py-4">
+                      <span className="mb-1 block text-xs font-medium text-slate-500 xl:hidden">Articles</span>
+                      <p className="break-words xl:max-w-52 xl:truncate text-sm text-slate-700">
                         {order.items.map((item) => item.productName).join(', ')}
                       </p>
                       <p className="mt-1 text-xs text-slate-400">
@@ -451,18 +461,18 @@ export function OrdersTable({
                           : ''}
                       </p>
                     </td>
-                    <td className="block min-w-0 text-sm text-slate-600 lg:table-cell lg:whitespace-nowrap lg:px-6 lg:py-4">
-                      <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Date</span>
+                    <td className="block min-w-0 text-sm text-slate-600 xl:table-cell xl:whitespace-nowrap xl:px-4 xl:py-4">
+                      <span className="mb-1 block text-xs font-medium text-slate-500 xl:hidden">Date</span>
                       {dateFormatter.format(new Date(order.createdAt))}
                     </td>
-                    <td className="block min-w-0 font-semibold text-slate-800 lg:table-cell lg:whitespace-nowrap lg:px-6 lg:py-4">
-                      <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Montant</span>
+                    <td className="block min-w-0 font-semibold text-slate-800 xl:table-cell xl:whitespace-nowrap xl:px-4 xl:py-4">
+                      <span className="mb-1 block text-xs font-medium text-slate-500 xl:hidden">Montant</span>
                       {order.subtotal !== undefined && <p className="text-xs font-normal text-slate-500">Articles : {formatMoney(order.subtotal, order.currency)}</p>}
                       {order.deliveryFee !== undefined && <p className="text-xs font-normal text-slate-500">Livraison : {formatMoney(order.deliveryFee, order.currency)}</p>}
                       {formatMoney(order.totalAmount, order.currency)}
                     </td>
-                    <td className="block min-w-0 break-words lg:table-cell lg:px-6 lg:py-4">
-                      <span className="mb-1 block text-xs font-medium text-slate-500 lg:hidden">Statut</span>
+                    <td className="block min-w-0 break-words xl:table-cell xl:px-4 xl:py-4">
+                      <span className="mb-1 block text-xs font-medium text-slate-500 xl:hidden">Statut</span>
                       {canUpdateStatus ? (
                         <label className="block min-w-0">
                           <span className="sr-only">
@@ -502,7 +512,7 @@ export function OrdersTable({
                           {order.papiOrderReference && <p className="text-slate-500">Papi : {order.paymentStatus === 'verified' ? 'paiement réel confirmé' : order.papiLinkStatus === 'EXPIRED' ? 'lien expiré' : order.papiLinkStatus === 'DISABLED' ? 'lien désactivé' : 'vérification automatique'}</p>}
                           {order.papiOrderReference && order.paymentStatus === 'verified' && <p className="text-slate-500">{order.papiNotificationSentAt ? 'Client notifié' : 'Notification client en attente'}</p>}
                           {order.paymentVerifiedBy && <p className="text-slate-500">{order.paymentVerifiedBy === 'provider' ? 'Vérifié par le prestataire' : 'Vérifié par la boutique'}</p>}
-                          {canReviewPayments && order.paymentProofHash && <button type="button" disabled={paymentBusy} onClick={() => void openProof(order)} className="rounded-lg border border-violet-200 px-2 py-1 font-medium text-violet-700 disabled:opacity-50">Voir la capture</button>}
+                          {canReviewPayments && order.paymentProofHash && <button type="button" disabled={paymentBusy} onClick={() => void openProof(order)} className="rounded-lg border border-[#d7e7b6] px-2 py-1 font-medium text-[#374e16] disabled:opacity-50">Voir la capture</button>}
                         </div>
                       )}
                     </td>
@@ -512,10 +522,9 @@ export function OrdersTable({
             </table>
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-500 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#eceee7] px-4 py-3 text-xs text-slate-500 sm:px-6">
           <span>
-            {orders.length} commande{orders.length > 1 ? 's' : ''} chargée
-            {orders.length > 1 ? 's' : ''}
+            {filteredOrders.length} commande{filteredOrders.length > 1 ? 's' : ''} affichée{filteredOrders.length > 1 ? 's' : ''} sur {orders.length}
           </span>
         </div>
       </div>
