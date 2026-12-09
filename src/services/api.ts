@@ -98,6 +98,7 @@ export interface Product {
 export interface ProductInput {
   name: string;
   price: number;
+  currency?: Currency;
   stockQuantity: number;
   linkedPostIds: string[];
 }
