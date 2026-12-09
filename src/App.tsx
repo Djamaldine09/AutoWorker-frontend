@@ -634,7 +634,7 @@ function App() {
               <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{section.title}</h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{section.description}</p>
             </div>
-            <div className="flex max-w-full items-center gap-2 rounded-lg border border-[#e4e6df] bg-white px-3 py-2 text-xs text-slate-600" title={user.shopId}><PackageCheck size={15} className="shrink-0"/><span className="min-w-0 [overflow-wrap:anywhere]">{user.shopId}</span></div>
+            <div className="flex max-w-full items-center gap-2 rounded-lg border border-[#e4e6df] bg-white px-3 py-2 text-xs text-slate-600" title={user.shopId ?? undefined}><PackageCheck size={15} className="shrink-0"/><span className="min-w-0 [overflow-wrap:anywhere]">{user.shopId}</span></div>
           </div>
 
           {activeSection === 'settings' ? (
