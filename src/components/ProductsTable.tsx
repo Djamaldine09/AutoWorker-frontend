@@ -30,6 +30,7 @@ export function ProductsTable({
   onSaveProduct,
 }: ProductsTableProps) {
   const [query, setQuery] = useState('');
+  const [stockFilter, setStockFilter] = useState<'all' | 'available' | 'low' | 'out'>('all');
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
@@ -40,9 +41,9 @@ export function ProductsTable({
   const filteredProducts = useMemo(
     () =>
       products.filter((product) =>
-        product.name.toLocaleLowerCase('fr-FR').includes(query.toLocaleLowerCase('fr-FR')),
+        product.name.toLocaleLowerCase('fr-FR').includes(query.trim().toLocaleLowerCase('fr-FR')) && (stockFilter === 'all' || (stockFilter === 'available' && product.stockQuantity > 0) || (stockFilter === 'low' && product.stockQuantity > 0 && product.stockQuantity <= 5) || (stockFilter === 'out' && product.stockQuantity === 0)),
       ),
-    [products, query],
+    [products, query, stockFilter],
   );
 
   const resetForm = () => {
@@ -91,8 +92,8 @@ export function ProductsTable({
   };
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/30">
-      <div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <section className="min-w-0 overflow-hidden rounded-xl border border-[#e4e6df] bg-white">
+      <div className="flex min-w-0 flex-col gap-4 border-b border-[#eceee7] p-4 xl:flex-row xl:items-center xl:justify-between sm:px-6">
         <div>
           <h2 className="font-semibold text-slate-900">Catalogue produits</h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -101,7 +102,7 @@ export function ProductsTable({
               : 'Ajustez les quantités disponibles en temps réel.'}
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-col flex-wrap gap-2 sm:flex-row sm:items-center">
           <label className="relative block w-full sm:max-w-xs">
             <Search
               size={17}
@@ -111,10 +112,14 @@ export function ProductsTable({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              aria-label="Rechercher un produit"
               placeholder="Rechercher un produit"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm text-slate-800 outline-none transition focus:border-violet-300 focus:bg-white focus:ring-4 focus:ring-violet-100"
+              className="w-full rounded-xl border border-[#e4e6df] bg-slate-50 py-2.5 pl-10 pr-3 text-sm text-slate-800 outline-none transition focus:border-[#88a44b] focus:bg-white focus:ring-2 focus:ring-[#d9e9ba]"
             />
           </label>
+          <select aria-label="Filtrer le stock" value={stockFilter} onChange={event => setStockFilter(event.target.value as typeof stockFilter)} className="min-w-0 rounded-lg border border-[#e4e6df] bg-white px-3 py-2.5 text-sm text-slate-700">
+            <option value="all">Tous les stocks</option><option value="available">En stock</option><option value="low">Stock faible</option><option value="out">En rupture</option>
+          </select>
           {canManageProducts && (
             <button
               type="button"
@@ -130,7 +135,7 @@ export function ProductsTable({
                   setLinkedPostIds('');
                 }
               }}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-violet-700 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[35px] bg-[#171914] px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#30362a]"
             >
               {editingProductId === '' ? <X size={16} /> : <Plus size={16} />}
               {editingProductId === '' ? 'Fermer' : 'Ajouter un produit'}
@@ -142,7 +147,7 @@ export function ProductsTable({
       {canManageProducts && editingProductId !== null && (
         <form
           onSubmit={(event) => void saveProduct(event)}
-          className="grid gap-3 border-b border-slate-100 bg-violet-50/40 p-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr]"
+          className="grid gap-3 border-b border-[#eceee7] bg-[#f0f6df]/40 p-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr]"
         >
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-slate-600">
@@ -153,7 +158,7 @@ export function ProductsTable({
               maxLength={120}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+              className="w-full rounded-xl border border-[#e4e6df] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#56721b] focus:ring-2 focus:ring-[#d9e9ba]"
             />
           </label>
           <label className="block">
@@ -167,12 +172,12 @@ export function ProductsTable({
               step="0.01"
               value={price}
               onChange={(event) => setPrice(event.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+              className="w-full rounded-xl border border-[#e4e6df] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#56721b] focus:ring-2 focus:ring-[#d9e9ba]"
             />
           </label>
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-slate-600">Devise</span>
-            <select value={currency} onChange={(event) => setCurrency(event.target.value as Currency)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+            <select value={currency} onChange={(event) => setCurrency(event.target.value as Currency)} className="w-full rounded-xl border border-[#e4e6df] bg-white px-3 py-2.5 text-sm">
               <option value="EUR">Euro (€)</option>
               <option value="MGA">Ariary (Ar)</option>
             </select>
@@ -188,7 +193,7 @@ export function ProductsTable({
               step="1"
               value={stockQuantity}
               onChange={(event) => setStockQuantity(event.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+              className="w-full rounded-xl border border-[#e4e6df] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#56721b] focus:ring-2 focus:ring-[#d9e9ba]"
             />
           </label>
           <label className="block sm:col-span-2 lg:col-span-4">
@@ -201,7 +206,7 @@ export function ProductsTable({
               onChange={(event) => setLinkedPostIds(event.target.value)}
               placeholder="Un ID par ligne ou séparés par des virgules"
               aria-describedby="linked-post-ids-help"
-              className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+              className="w-full resize-y rounded-xl border border-[#e4e6df] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#56721b] focus:ring-2 focus:ring-[#d9e9ba]"
             />
             <span
               id="linked-post-ids-help"
@@ -214,7 +219,7 @@ export function ProductsTable({
             <button
               type="submit"
               disabled={savingForm}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#171914] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#30362a] disabled:cursor-wait disabled:opacity-60"
             >
               <Save size={16} />
               {savingForm
@@ -239,12 +244,12 @@ export function ProductsTable({
             <p className="mt-1 text-sm text-slate-500">
               {products.length === 0
                 ? 'Les produits de votre catalogue apparaîtront ici.'
-                : 'Essayez un autre nom de produit.'}
+                : 'Modifiez votre recherche ou le filtre de stock.'}
             </p>
           </div>
         </div>
       ) : (
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-[#eceee7]">
           {filteredProducts.map((product) => {
             const isSaving = savingProductId === product._id;
             const isLowStock = product.stockQuantity > 0 && product.stockQuantity <= 5;
@@ -252,23 +257,23 @@ export function ProductsTable({
             return (
               <article
                 key={product._id}
-                className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:px-6"
+                className="flex min-w-0 flex-col gap-4 px-4 py-4 transition hover:bg-[#fafbf8] lg:flex-row lg:items-center sm:px-6"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#f0f6df] text-[#374e16]">
                     <Package size={20} />
                   </span>
                   <div className="min-w-0">
-                    <h3 className="truncate font-semibold text-slate-800">
+                    <h3 className="font-semibold text-slate-800 [overflow-wrap:anywhere]">
                       {product.name}
                     </h3>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm font-semibold tabular-nums text-slate-700">
                       {formatMoney(product.price, product.currency)}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 sm:justify-end sm:gap-5">
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 lg:justify-end sm:gap-4">
                   <div className="min-w-24">
                     <span
                       className={`inline-flex items-center gap-1.5 text-sm font-medium ${
@@ -301,7 +306,7 @@ export function ProductsTable({
                       aria-label={`Retirer une unité de ${product.name}`}
                       disabled={isSaving || product.stockQuantity === 0}
                       onClick={() => onStockChange(product, product.stockQuantity - 1)}
-                      className="grid size-9 place-items-center rounded-lg border border-slate-200 text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="grid size-9 place-items-center rounded-lg border border-[#e4e6df] text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <Minus size={16} />
                     </button>
@@ -310,7 +315,7 @@ export function ProductsTable({
                       aria-label={`Ajouter une unité à ${product.name}`}
                       disabled={isSaving}
                       onClick={() => onStockChange(product, product.stockQuantity + 1)}
-                      className="grid size-9 place-items-center rounded-lg bg-slate-900 text-white transition hover:bg-slate-700 disabled:cursor-wait disabled:opacity-50"
+                      className="grid size-9 place-items-center rounded-lg bg-[#171914] text-white transition hover:bg-[#30362a] disabled:cursor-wait disabled:opacity-50"
                     >
                       <Plus size={16} />
                     </button>
@@ -320,7 +325,7 @@ export function ProductsTable({
                       type="button"
                       onClick={() => startEditing(product)}
                       aria-label={`Modifier ${product.name}`}
-                      className="grid size-9 place-items-center rounded-lg border border-slate-200 text-slate-600 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"
+                      className="grid size-9 place-items-center rounded-lg border border-[#e4e6df] text-slate-600 transition hover:border-[#d7e7b6] hover:bg-[#f0f6df] hover:text-[#374e16]"
                     >
                       <Pencil size={15} />
                     </button>
@@ -331,7 +336,7 @@ export function ProductsTable({
           })}
         </div>
       )}
-      <div className="border-t border-slate-100 px-6 py-3 text-xs text-slate-500">
+      <div className="border-t border-[#eceee7] px-6 py-3 text-xs text-slate-500">
         {filteredProducts.length} produit{filteredProducts.length > 1 ? 's' : ''} affiché{filteredProducts.length > 1 ? 's' : ''}
       </div>
     </section>
