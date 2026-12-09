@@ -22,7 +22,6 @@ import {
 } from '../services/api';
 import type { Collaborators, DeliveryPlaceSuggestion, ShopSettings, ShopPaymentMethod, PaymentProvider } from '../services/api';
 import { FacebookPageConnect } from './FacebookPageConnect';
-import { MetaPublicationImportsPanel } from './MetaPublicationImportsPanel';
 
 function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
@@ -631,7 +630,6 @@ export function ShopSettingsPanel() {
           </section>
         </div>
       </div>
-      {settings?.meta.connected && <MetaPublicationImportsPanel />}
     </div>
   );
 }
