@@ -3,7 +3,6 @@ import axios from 'axios';
 import {
   AlertCircle,
   Boxes,
-  ArrowRight,
   ClipboardList,
   CreditCard,
   Search,
@@ -569,25 +568,30 @@ function App() {
     (item.label + ' ' + sectionContent[item.id].title).toLocaleLowerCase('fr-FR').includes(sectionSearch.trim().toLocaleLowerCase('fr-FR'))
   ) : [];
   const syncLabel = metaSyncing || metaSyncStatus.state === 'syncing' ? 'Synchronisation…' : metaSyncStatus.state === 'synced' ? 'Synchronisé' : metaSyncStatus.state === 'error' ? 'Réessayer' : metaSyncStatus.state === 'disconnected' ? 'Meta non connecté' : 'En attente';
-  const statCards = [
-    { label: 'Commandes', value: orders.length.toLocaleString('fr-FR'), detail: `${pendingOrders} à traiter`, icon: ClipboardList, tone: 'from-[#fff4be] to-[#fff8dd]', target: 'orders' as Section },
-    { label: 'Chiffre d’affaires', value: `${formatMoney(totalRevenue.EUR, 'EUR')} / ${formatMoney(totalRevenue.MGA, 'MGA')}`, detail: 'Commandes hors annulations', icon: PackageCheck, tone: 'from-[#d9f2ff] to-[#e9f7ff]', target: 'orders' as Section },
-    ...(canReadProducts ? [{label:'Produits disponibles',value:availableProducts.toLocaleString('fr-FR'),detail:`${products.length} référence${products.length > 1 ? 's' : ''}`,icon:Boxes,tone:'from-[#edddfa] to-[#f7edfd]',target:'products' as Section}] : []),
-    ...(canReadConversations ? [{label:'Conversations',value:conversations.length.toLocaleString('fr-FR'),detail:'Historiques sauvegardés',icon:MessageSquareText,tone:'from-[#e0f3e9] to-[#effaf4]',target:'conversations' as Section}] : []),
-  ];
+  const statCards = activeSection === 'orders' ? [
+    { label: 'Commandes chargées', value: orders.length.toLocaleString('fr-FR'), detail: 'Toutes les commandes affichées', icon: ClipboardList },
+    { label: 'À traiter', value: pendingOrders.toLocaleString('fr-FR'), detail: 'Commandes en attente', icon: PackageCheck },
+    { label: 'Total des commandes · EUR', value: formatMoney(totalRevenue.EUR, 'EUR'), detail: 'Hors annulations · non encaissé inclus', icon: CreditCard },
+    { label: 'Total des commandes · MGA', value: formatMoney(totalRevenue.MGA, 'MGA'), detail: 'Hors annulations · non encaissé inclus', icon: CreditCard },
+  ] : activeSection === 'products' ? [
+    { label: 'Références', value: products.length.toLocaleString('fr-FR'), detail: 'Produits chargés', icon: Boxes },
+    { label: 'Disponibles', value: availableProducts.toLocaleString('fr-FR'), detail: 'Produits disponibles à la vente', icon: PackageCheck },
+    { label: 'Stock faible', value: products.filter(product => product.stockQuantity > 0 && product.stockQuantity <= 5).length.toLocaleString('fr-FR'), detail: 'De 1 à 5 unités', icon: AlertCircle },
+    { label: 'En rupture', value: products.filter(product => product.stockQuantity === 0).length.toLocaleString('fr-FR'), detail: 'Aucune unité en stock', icon: Boxes },
+  ] : [];
 
   return (
-    <div className="min-h-screen w-full bg-white text-[#21152f]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[224px] flex-col overflow-y-auto overscroll-contain border-r border-[#efedf2] bg-white p-4 md:flex">
+    <div className="min-h-screen w-full bg-[#f5f6f2] text-[#171914]">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col overflow-y-auto overscroll-contain border-r border-[#e4e6df] bg-white p-4 md:flex">
         <div className="mb-8 flex items-center gap-3 px-2 py-3">
           <BrandLogo />
           <div className="min-w-0"><p className="font-bold tracking-tight">AutoWorker</p><p className="text-[11px] text-slate-500">Espace boutique</p></div>
         </div>
         <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Gestion</p>
         <nav aria-label="Navigation principale" className="space-y-1">
-          {navigation.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>navigate(id)} aria-current={activeSection===id?'page':undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${activeSection===id?'bg-[#21152f] text-white':'text-slate-600 hover:bg-[#f5f3f8]'}`}><Icon size={17} className="shrink-0"/><span className="min-w-0">{label}</span></button>)}
+          {navigation.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>navigate(id)} aria-current={activeSection===id?'page':undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${activeSection===id?'bg-[#171914] text-white [&_svg]:text-[#B5F000]':'text-slate-600 hover:bg-[#f1f3ed]'}`}><Icon size={17} className="shrink-0"/><span className="min-w-0">{label}</span></button>)}
         </nav>
-        <div className="mt-auto border-t border-[#efedf2] pt-4">
+        <div className="mt-auto border-t border-[#e4e6df] pt-4">
           <p className="px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Profil</p>
           <p className="mt-2 px-2 text-xs font-semibold [overflow-wrap:anywhere]">{user.name}</p>
           <p className="mt-1 px-2 text-[11px] text-slate-500 [overflow-wrap:anywhere]">{user.email}</p>
@@ -595,42 +599,42 @@ function App() {
           <button type="button" onClick={handleLogout} className="mt-3 flex w-full items-center gap-2 rounded-xl px-2 py-2 text-sm text-slate-600 hover:bg-rose-50"><LogOut size={16}/> Se déconnecter</button>
         </div>
       </aside>
-      <div className="min-w-0 md:pl-[224px]">
-        <header className="sticky top-0 z-20 border-b border-[#efedf2] bg-white/95 backdrop-blur">
+      <div className="min-w-0 md:pl-[240px]">
+        <header className="sticky top-0 z-20 border-b border-[#e4e6df] bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
             <div className="flex items-center gap-2 font-bold md:hidden"><BrandLogo className="size-8" />AutoWorker</div>
             <div className="relative order-last min-w-0 basis-full sm:order-none sm:max-w-md sm:flex-1 sm:basis-auto">
-              <form onSubmit={event=>{event.preventDefault();if(searchResults[0])navigate(searchResults[0].id);}} className="flex min-w-0 items-center gap-2 rounded-xl bg-[#f5f3f8] px-3 py-2">
+              <form onSubmit={event=>{event.preventDefault();if(searchResults[0])navigate(searchResults[0].id);}} className="flex min-w-0 items-center gap-2 rounded-xl bg-[#f1f3ed] px-3 py-2">
                 <Search size={17} className="shrink-0 text-slate-500"/>
                 <input aria-label="Rechercher une rubrique" value={sectionSearch} onChange={event=>setSectionSearch(event.target.value)} onKeyDown={event=>{if(event.key==='Escape')setSectionSearch('');}} placeholder="Rechercher une rubrique…" className="min-w-0 w-full bg-transparent text-sm outline-none"/>
               </form>
-              {sectionSearch.trim() && <div className="absolute left-0 right-0 top-full z-40 mt-2 rounded-xl border border-[#efedf2] bg-white p-2 shadow-lg">
-                {searchResults.length ? searchResults.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>navigate(id)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f5f3f8]"><Icon size={16}/>{label}</button>) : <p className="p-3 text-xs text-slate-500">Aucune rubrique trouvée.</p>}
+              {sectionSearch.trim() && <div className="absolute left-0 right-0 top-full z-40 mt-2 rounded-xl border border-[#e4e6df] bg-white p-2 shadow-lg">
+                {searchResults.length ? searchResults.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>navigate(id)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f1f3ed]"><Icon size={16}/>{label}</button>) : <p className="p-3 text-xs text-slate-500">Aucune rubrique trouvée.</p>}
               </div>}
             </div>
             <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
-              <button type="button" onClick={()=>void loadDashboard()} disabled={refreshing} aria-label="Actualiser" title="Actualiser" className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-[#f5f3f8] disabled:opacity-60"><RefreshCw size={17} className={refreshing?'animate-spin':''}/></button>
-              {user.role === 'shop_owner' && <button type="button" onClick={()=>void handleMetaSync()} disabled={metaSyncing || metaSyncStatus.state === 'syncing' || metaSyncStatus.state === 'disconnected'} title={metaSyncStatus.lastSuccessAt ? 'Dernière synchronisation : '+new Date(metaSyncStatus.lastSuccessAt).toLocaleTimeString('fr-FR') : syncLabel} aria-label={syncLabel+' — synchronisation Meta'} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#f5f3f8] px-3 py-2 text-xs font-medium text-slate-700">
+              <button type="button" onClick={()=>void loadDashboard()} disabled={refreshing} aria-label="Actualiser" title="Actualiser" className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-[#f1f3ed] disabled:opacity-60"><RefreshCw size={17} className={refreshing?'animate-spin':''}/></button>
+              {user.role === 'shop_owner' && <button type="button" onClick={()=>void handleMetaSync()} disabled={metaSyncing || metaSyncStatus.state === 'syncing' || metaSyncStatus.state === 'disconnected'} title={metaSyncStatus.lastSuccessAt ? 'Dernière synchronisation : '+new Date(metaSyncStatus.lastSuccessAt).toLocaleTimeString('fr-FR') : syncLabel} aria-label={syncLabel+' — synchronisation Meta'} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#f1f3ed] px-3 py-2 text-xs font-medium text-slate-700">
                 <RefreshCw size={15} className={metaSyncing || metaSyncStatus.state==='syncing'?'animate-spin text-amber-600':metaSyncStatus.state==='synced'?'text-emerald-600':metaSyncStatus.state==='error'?'text-rose-600':'text-slate-400'}/>
                 <span className="hidden lg:inline">{syncLabel}</span>
               </button>}
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f0e6fa] text-xs font-bold" title={user.name}>{initials||'A'}</span>
-              <button type="button" onClick={handleLogout} aria-label="Se déconnecter" title="Se déconnecter" className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f5f3f8] hover:bg-rose-50 md:hidden"><LogOut size={16}/></button>
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#e8f5bd] text-xs font-bold" title={user.name}>{initials||'A'}</span>
+              <button type="button" onClick={handleLogout} aria-label="Se déconnecter" title="Se déconnecter" className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f1f3ed] hover:bg-rose-50 md:hidden"><LogOut size={16}/></button>
             </div>
           </div>
           <nav aria-label="Navigation mobile" className="flex gap-1 overflow-x-auto px-3 pb-3 md:hidden">
-            {navigation.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>navigate(id)} aria-current={activeSection===id?'page':undefined} className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${activeSection===id?'bg-[#21152f] text-white':'bg-[#f5f3f8] text-slate-600'}`}><Icon size={15}/>{label}</button>)}
+            {navigation.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>navigate(id)} aria-current={activeSection===id?'page':undefined} className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${activeSection===id?'bg-[#171914] text-white [&_svg]:text-[#B5F000]':'bg-[#f1f3ed] text-slate-600'}`}><Icon size={15}/>{label}</button>)}
           </nav>
         </header>
 
-        <main className="mx-auto min-w-0 max-w-[1600px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+        <main className="mx-auto min-w-0 max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Vue boutique</p>
-              <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">{section.title}</h1>
-              <p className="mt-1 text-sm text-slate-500">{section.description}</p>
+              <p className="flex items-center gap-2 text-xs font-medium text-slate-500"><span className="size-2 rounded-full bg-[#B5F000]" aria-hidden="true" /> Espace boutique <span aria-hidden="true">/</span> {navigation.find(item => item.id === activeSection)?.label}</p>
+              <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{section.title}</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{section.description}</p>
             </div>
-            <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500"><PackageCheck size={15} className="shrink-0"/><span className="[overflow-wrap:anywhere]">{user.shopId}</span></div>
+            <div className="flex max-w-full items-center gap-2 rounded-lg border border-[#e4e6df] bg-white px-3 py-2 text-xs text-slate-600" title={user.shopId}><PackageCheck size={15} className="shrink-0"/><span className="min-w-0 [overflow-wrap:anywhere]">{user.shopId}</span></div>
           </div>
 
           {activeSection === 'settings' ? (
@@ -641,20 +645,20 @@ function App() {
             <MetaPublicationImportsPanel />
           ) : (
             <>
-              <section aria-label="Activité" className="grid min-w-0 gap-3 rounded-2xl bg-[#f7f5fa] p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3 2xl:grid-cols-5">
-                <div className="flex min-w-0 flex-col justify-center gap-3 p-3">
-                  <h2 className="text-2xl font-bold leading-tight [overflow-wrap:anywhere]">Bonjour, {user.name.split(' ')[0]} !</h2>
-                  <p className="text-sm leading-5 text-slate-600">Suivez l’activité de votre boutique et vos échanges clients.</p>
-                  <button type="button" onClick={()=>navigate('orders')} className="inline-flex w-fit items-center gap-2 rounded-full bg-[#21152f] px-4 py-2 text-xs font-semibold text-white">Gérer les commandes <ArrowRight size={14}/></button>
-                </div>
-                {statCards.map(({label,value,detail,icon:Icon,tone,target})=><article key={label} className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-gradient-to-br p-4 ${tone}`}>
-                  <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-16 size-40 rounded-full border-[18px] border-white/30"/>
-                  <div className="relative flex items-center gap-2 text-sm font-semibold"><Icon size={17} className="shrink-0"/><span className="min-w-0">{label}</span></div>
-                  <p className="relative mt-4 text-2xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-3xl">{loading?'—':value}</p>
-                  <p className="relative mt-1 text-xs text-slate-600">{detail}</p>
-                  <button type="button" onClick={()=>navigate(target)} className="relative mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-[#21152f] px-4 py-2 text-xs font-semibold text-white">Voir tout <ArrowRight size={14}/></button>
-                </article>)}
-              </section>
+              {statCards.length > 0 && (
+                <section aria-label="Indicateurs de la rubrique" className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
+                  {statCards.map(({label, value, detail, icon:Icon}) => (
+                    <article key={label} className="min-w-0 rounded-xl border border-[#e4e6df] bg-white p-3.5 sm:p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 text-xs font-medium leading-5 text-slate-600">{label}</p>
+                        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#eef5dc] text-[#374e16]"><Icon size={16} aria-hidden="true" /></span>
+                      </div>
+                      <p className="mt-3 text-xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-2xl">{loading ? '—' : value}</p>
+                      <p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p>
+                    </article>
+                  ))}
+                </section>
+              )}
 
               {notice && (
                 <div
@@ -688,7 +692,7 @@ function App() {
                   <button
                     type="button"
                     onClick={() => void loadDashboard()}
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#211d3b] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#332d57]"
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#171914] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#30362a]"
                   >
                     <RefreshCw size={15} />
                     Réessayer
@@ -698,27 +702,6 @@ function App() {
                 <div className="min-h-72 animate-pulse rounded-2xl border border-slate-200 bg-white" />
               ) : (
                 <>
-                  <div className="mb-5 flex items-center justify-between">
-                    <div>
-                      <h2 className="text-lg font-semibold text-slate-900">
-                        {activeSection === 'orders'
-                          ? 'Dernières commandes'
-                          : activeSection === 'products'
-                            ? 'Inventaire'
-                            : 'Boîte de réception'}
-                      </h2>
-                      <p className="mt-1 text-sm text-slate-500">
-                        {activeSection === 'orders'
-                          ? 'Créez une commande ou mettez à jour le statut des commandes existantes.'
-                          : activeSection === 'products'
-                            ? canManageProducts
-                              ? 'Ajoutez ou modifiez vos produits et gérez le stock.'
-                              : 'Mettez à jour le stock directement depuis cette liste.'
-                            : 'Sélectionnez un contact pour consulter les messages.'}
-                      </p>
-                    </div>
-                  </div>
-
                   {activeSection === 'orders' && (
                     <OrdersTable
                       orders={orders}
