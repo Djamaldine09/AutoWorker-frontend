@@ -253,7 +253,7 @@ export function FacebookPageConnect({
         <div className="flex min-w-0 items-center gap-3">
           <img src={import.meta.env.BASE_URL + "facebook-icon.svg"} alt="" className="size-9 shrink-0 object-contain"/>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-[#0866ff]">Facebook</p>
+            <img src={import.meta.env.BASE_URL + 'facebook-wordmark.svg'} alt="Facebook" className="h-5 w-[100px] max-w-full object-contain object-left" />
             <p className="mt-1 text-sm text-slate-700 [overflow-wrap:anywhere]">{meta.pageName || (meta.pageId ? 'Page enregistrée' : 'Aucune Page Facebook connectée')}</p>
             <p className={`mt-1 flex items-center gap-1.5 text-xs font-medium ${meta.connected ? 'text-emerald-700' : 'text-slate-500'}`}><ShieldCheck size={14} className="shrink-0"/>{meta.connected ? 'Compte connecté' : meta.pageId ? 'Reconnexion nécessaire' : 'Non connecté'}</p>
           </div>
@@ -261,7 +261,7 @@ export function FacebookPageConnect({
         <div className="flex min-w-0 items-center gap-3 border-t border-[#eceee7] pt-3">
           <img src={import.meta.env.BASE_URL + "instagram-icon.svg"} alt="" className="size-9 shrink-0 object-contain"/>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-pink-700">Instagram</p>
+            <img src={import.meta.env.BASE_URL + 'instagram-wordmark.svg'} alt="Instagram" className="h-7 w-[100px] max-w-full object-contain object-left" />
             <p className="mt-1 text-sm text-slate-700 [overflow-wrap:anywhere]">{meta.instagramConnected ? (meta.instagramUsername ? '@'+meta.instagramUsername : 'Compte professionnel associé') : 'Aucun compte professionnel associé'}</p>
             {meta.instagramConnected && <p className={`mt-1 text-xs font-medium ${meta.instagramConnected ? 'text-emerald-700' : 'text-slate-500'}`}>Compte connecté</p>}
           </div>
