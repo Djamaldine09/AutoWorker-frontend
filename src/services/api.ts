@@ -11,6 +11,7 @@ export function formatMoney(amount: number, currency: Currency = 'EUR'): string 
   return currency === 'MGA' ? `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(amount)} Ar` : new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(amount);
 }
 
+export type PaymentStatus = 'awaiting' | 'review' | 'rejected' | 'verified';
 export type OrderStatus = 'pending' | 'confirmed' | 'delivered' | 'cancelled';
 export type ConversationStatus = 'ai_handling' | 'human_needed' | 'closed';
 export type ShopStatus = 'active' | 'suspended';
@@ -47,6 +48,16 @@ export interface Order {
   totalAmount: number;
   currency?: Currency;
   status: OrderStatus;
+  paymentStatus?: PaymentStatus;
+  paymentReference?: string | null;
+  paymentProvider?: string | null;
+  paymentProofAmount?: number | null;
+  paymentProofCurrency?: Currency | null;
+  paymentReviewReason?: string;
+  paymentProofReceivedAt?: string;
+  paymentVerifiedAt?: string;
+  paymentVerifiedBy?: 'provider' | 'merchant';
+  paymentProofHash?: string;
   createdAt: string;
 }
 
@@ -307,6 +318,16 @@ export async function updateOrderStatus(
     `/orders/${encodeURIComponent(orderId)}`,
     { status },
   );
+  return data;
+}
+
+export async function fetchPaymentProof(orderId: string): Promise<Blob> {
+  const { data } = await api.get<Blob>(`/orders/${encodeURIComponent(orderId)}/payment-proof`, { responseType: 'blob' });
+  return data;
+}
+
+export async function reviewOrderPayment(orderId: string, proofHash: string, decision: 'verified' | 'rejected'): Promise<Order> {
+  const { data } = await api.patch<Order>(`/orders/${encodeURIComponent(orderId)}/payment`, { decision, proofHash, receivedFunds: decision === 'verified' });
   return data;
 }
 
