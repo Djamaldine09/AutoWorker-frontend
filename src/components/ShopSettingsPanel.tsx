@@ -121,7 +121,7 @@ export function ShopSettingsPanel() {
   const [collaborators, setCollaborators] = useState<Collaborators | null>(null);
   const [name, setName] = useState('');
   const [paymentInstructions, setPaymentInstructions] = useState('');
-  const [zones, setZones] = useState<Array<{ name: string; fee: number; currency?: 'EUR' | 'MGA'; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null }>>([]);
+  const [zones, setZones] = useState<Array<{ name: string; fee: number; currency?: 'EUR' | 'MGA'; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null; postalRestriction?: boolean }>>([]);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<'preparateur' | 'conseiller'>(
     'preparateur',
@@ -272,7 +272,7 @@ export function ShopSettingsPanel() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setZones((current) => [...current, { name: '', fee: 0, currency: 'MGA', countryCode: '', country: '', region: '', city: '', postalCode: '' }])}
+                  onClick={() => setZones((current) => [...current, { name: '', fee: 0, currency: 'MGA', countryCode: '', country: '', region: '', city: '', postalCode: '', postalRestriction: false }])}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-violet-700 hover:text-violet-900"
                 >
                   <Plus size={14} /> Ajouter une zone
@@ -294,6 +294,7 @@ export function ShopSettingsPanel() {
                                   region: place.region ?? '',
                                   city: place.city ?? '',
                                   postalCode: '',
+                                  postalRestriction: false,
                                 }
                               : item,
                           ),
@@ -343,7 +344,7 @@ export function ShopSettingsPanel() {
                     <input
                       value={zone.postalCode ?? ''}
                       placeholder="Code postal (restriction facultative)"
-                      onChange={(event) => setZones((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, postalCode: event.target.value } : item))}
+                      onChange={(event) => setZones((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, postalCode: event.target.value, postalRestriction: Boolean(event.target.value.trim()) } : item))}
                       className={fieldClass}
                     />
                     <label className="relative w-full">
