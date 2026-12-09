@@ -280,6 +280,10 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+export function hasAccessToken(): boolean {
+  return Boolean(sessionStorage.getItem(tokenStorageKey));
+}
+
 export function saveAccessToken(token: string): void {
   sessionStorage.setItem(tokenStorageKey, token);
 }
