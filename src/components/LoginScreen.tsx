@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowRight, LockKeyhole } from 'lucide-react';
+import { AlertCircle, LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -134,10 +134,9 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
             </p>
             <a
               href="/register"
-              className="mt-1 inline-flex min-h-11 items-center justify-center rounded-md px-3 text-sm font-semibold text-[#374e16] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-[#56721b]"
+              className="mt-1 inline-flex min-h-11 items-center justify-center rounded-md px-3 text-sm font-semibold text-[#1d4ed8] underline underline-offset-4 hover:text-[#1e40af] focus-visible:outline-2 focus-visible:outline-[#56721b]"
             >
               Créer un compte boutique
-              <ArrowRight size={15} className="ml-1.5" aria-hidden="true" />
             </a>
           </div>
         </section>
