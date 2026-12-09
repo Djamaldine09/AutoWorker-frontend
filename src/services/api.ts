@@ -187,6 +187,7 @@ export interface ShopSettings {
   deliveryZones: Array<{ name: string; fee: number; currency?: Currency; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null; postalRestriction?: boolean }>;
   paymentInstructions: string;
   paymentMethods?: ShopPaymentMethod[];
+  merchantPapiEnabled?: boolean;
   meta: {
     connected: boolean;
     pageId?: string;
@@ -567,5 +568,16 @@ export async function startPapiCheckout(): Promise<{ url: string }> {
 
 export async function openBillingPortal(): Promise<{ url: string }> {
   const { data } = await api.post<{ url: string }>('/billing/portal');
+  return data;
+}
+
+
+export interface MerchantPapiSettings { enabled: boolean; configured: boolean; }
+export async function fetchMerchantPapiSettings(): Promise<MerchantPapiSettings> {
+  const { data } = await api.get<MerchantPapiSettings>('/shop/payments/papi');
+  return data;
+}
+export async function saveMerchantPapiSettings(input: { enabled: boolean; apiKey?: string; secret?: string }): Promise<MerchantPapiSettings> {
+  const { data } = await api.patch<MerchantPapiSettings>('/shop/payments/papi', input);
   return data;
 }
