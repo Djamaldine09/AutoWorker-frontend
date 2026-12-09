@@ -19,7 +19,7 @@ const statusLabels: Record<ConversationStatus, string> = {
 };
 
 const statusClasses: Record<ConversationStatus, string> = {
-  ai_handling: 'bg-violet-50 text-violet-700',
+  ai_handling: 'bg-[#f0f6df] text-[#374e16]',
   human_needed: 'bg-amber-50 text-amber-700',
   closed: 'bg-slate-100 text-slate-600',
 };
@@ -27,21 +27,22 @@ const statusClasses: Record<ConversationStatus, string> = {
 export function ConversationsInbox({ conversations, onStatusChange }: ConversationsInboxProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | ConversationStatus>('all');
   const filteredConversations = useMemo(
     () =>
       conversations.filter((conversation) =>
-        conversation.senderId.toLocaleLowerCase('fr-FR').includes(query.toLocaleLowerCase('fr-FR')),
+        (statusFilter === 'all' || conversation.status === statusFilter) && conversation.senderId.toLocaleLowerCase('fr-FR').includes(query.trim().toLocaleLowerCase('fr-FR')),
       ),
-    [conversations, query],
+    [conversations, query, statusFilter],
   );
   const selectedConversation =
     filteredConversations.find((conversation) => conversation._id === selectedId) ??
     filteredConversations[0];
 
   return (
-    <section className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/30 xl:min-h-[620px] 2xl:grid-cols-[minmax(220px,32%)_minmax(0,1fr)]">
-      <div className="min-w-0 border-b border-slate-200 2xl:border-b-0 2xl:border-r">
-        <div className="border-b border-slate-100 p-5">
+    <section className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl border border-[#e4e6df] bg-white lg:h-[min(760px,calc(100dvh-190px))] lg:min-h-[540px] lg:grid-cols-[minmax(230px,34%)_minmax(0,1fr)]">
+      <div className="flex min-h-0 min-w-0 flex-col border-b border-[#e4e6df] lg:border-b-0 lg:border-r">
+        <div className="shrink-0 border-b border-[#eceee7] p-4">
           <h2 className="font-semibold text-slate-900">Conversations</h2>
           <p className="mt-1 text-sm text-slate-500">
             {conversations.length} historique{conversations.length > 1 ? 's' : ''} enregistré{conversations.length > 1 ? 's' : ''}
@@ -50,12 +51,17 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            aria-label="Rechercher un contact"
             placeholder="Rechercher un contact"
-            className="mt-4 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none transition focus:border-violet-300 focus:bg-white focus:ring-4 focus:ring-violet-100"
+            className="mt-4 w-full min-w-0 rounded-xl border border-[#e4e6df] bg-slate-50 px-3 py-2.5 text-sm outline-none transition focus:border-[#88a44b] focus:bg-white focus:ring-2 focus:ring-[#d9e9ba]"
           />
+          <select aria-label="Statut des conversations" value={statusFilter} onChange={event => setStatusFilter(event.target.value as typeof statusFilter)} className="mt-2 w-full min-w-0 rounded-lg border border-[#e4e6df] bg-white px-3 py-2 text-xs text-slate-700">
+            <option value="all">Tous les statuts</option>
+            {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
         </div>
 
-        <div className="max-h-[240px] min-w-0 overflow-y-auto 2xl:max-h-[520px]">
+        <div className="max-h-[260px] min-w-0 flex-1 overflow-y-auto overscroll-contain lg:max-h-none">
           {filteredConversations.length === 0 ? (
             <div className="px-5 py-12 text-center">
               <MessageCircle size={22} className="mx-auto text-slate-400" />
@@ -76,8 +82,9 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
                   type="button"
                   key={conversation._id}
                   onClick={() => setSelectedId(conversation._id)}
-                  className={`w-full min-w-0 border-b border-slate-100 px-3 py-4 sm:px-5 text-left transition ${
-                    isSelected ? 'bg-violet-50/70' : 'hover:bg-slate-50'
+                  aria-pressed={isSelected}
+                  className={`w-full min-w-0 border-b border-[#eceee7] px-3 py-4 sm:px-5 text-left transition ${
+                    isSelected ? 'border-l-[3px] border-l-[#B5F000] bg-[#f0f6df]/70' : 'border-l-[3px] border-l-transparent hover:bg-slate-50'
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -110,11 +117,11 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
         </div>
       </div>
 
-      <div className="flex min-w-0 min-h-[420px] flex-col bg-slate-50/50">
+      <div className="flex min-h-[420px] min-w-0 flex-col bg-[#f5f6f2] lg:min-h-0">
         {selectedConversation ? (
           <>
-            <header className="flex min-w-0 flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-3 py-4 sm:px-6">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-violet-100 text-violet-700">
+            <header className="flex min-w-0 shrink-0 flex-wrap items-center gap-3 border-b border-[#e4e6df] bg-white px-4 py-4 sm:px-6">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e8f5bd] text-[#374e16]">
                 <UserRound size={18} />
               </span>
               <div className="min-w-0 flex-1">
@@ -125,7 +132,7 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
               </div>
               <div className="flex w-full min-w-0 flex-wrap gap-2">
                 {selectedConversation.status !== 'ai_handling' ? (
-                  <button type="button" onClick={() => onStatusChange(selectedConversation._id, 'ai_handling')} className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-700 hover:bg-violet-100">
+                  <button type="button" onClick={() => onStatusChange(selectedConversation._id, 'ai_handling')} className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7e7b6] bg-[#f0f6df] px-3 py-2 text-xs font-semibold text-[#374e16] hover:bg-[#e8f5bd]">
                     <PlayCircle size={14} /> Réactiver l’IA
                   </button>
                 ) : (
@@ -134,13 +141,13 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
                   </button>
                 )}
                 {selectedConversation.status !== 'closed' && (
-                  <button type="button" onClick={() => onStatusChange(selectedConversation._id, 'closed')} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                  <button type="button" onClick={() => onStatusChange(selectedConversation._id, 'closed')} className="inline-flex items-center gap-1.5 rounded-lg border border-[#e4e6df] bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
                     <CheckCircle2 size={14} /> Terminer
                   </button>
                 )}
               </div>
             </header>
-            <div className="flex-1 min-w-0 space-y-4 overflow-y-auto p-3 sm:p-6">
+            <div className="min-h-0 flex-1 min-w-0 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-6">
               {selectedConversation.messages.length === 0 ? (
                 <p className="py-10 text-center text-sm text-slate-500">
                   Aucun message dans cette conversation.
@@ -157,7 +164,7 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
                       <span
                         className={`grid size-7 shrink-0 place-items-center rounded-full ${
                           isAssistant
-                            ? 'bg-violet-100 text-violet-700'
+                            ? 'bg-[#e8f5bd] text-[#374e16]'
                             : 'bg-slate-200 text-slate-600'
                         }`}
                       >
@@ -167,7 +174,7 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
                         className={`min-w-0 max-w-[calc(100%_-_36px)] rounded-2xl px-3 py-3 sm:max-w-[82%] sm:px-4 ${
                           isAssistant
                             ? 'rounded-bl-md bg-white text-slate-700 shadow-sm ring-1 ring-slate-200/70'
-                            : 'rounded-br-md bg-violet-700 text-white'
+                            : 'rounded-br-md bg-[#171914] text-white'
                         }`}
                       >
                         <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-6">
@@ -175,7 +182,7 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
                         </p>
                         <time
                           className={`mt-2 block text-[10px] ${
-                            isAssistant ? 'text-slate-400' : 'text-violet-200'
+                            isAssistant ? 'text-slate-400' : 'text-[#d8f58b]'
                           }`}
                         >
                           {dateFormatter.format(new Date(message.timestamp))}
