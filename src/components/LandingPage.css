@@ -142,7 +142,8 @@
 @keyframes awlp-enter { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes awlp-float-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .awlp-reveal-ready:not(.awlp-revealed) { opacity: 0; transform: translateY(20px); }
-.awlp-reveal-ready.awlp-revealed { animation: awlp-enter .65s cubic-bezier(.2,.75,.3,1) both; }
+.awlp-reveal-ready { transition: opacity .65s ease, transform .65s cubic-bezier(.2,.75,.3,1), border-color .25s, box-shadow .25s; }
+.awlp-reveal-ready.awlp-revealed { opacity: 1; }
 .awlp-reveal-ready:focus-within { opacity: 1; transform: none; }
 @media (max-width: 1050px) {
   .awlp-nav { gap: 12px; padding-left: 16px; }
