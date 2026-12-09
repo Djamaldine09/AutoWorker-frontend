@@ -705,6 +705,8 @@ function App() {
                       products={products}
                       canCreateOrders={canManageOrders}
                       canUpdateStatus={canManageOrders}
+                       canReviewPayments={user.role === 'shop_owner'}
+                       onPaymentReviewed={(updated) => setOrders(current => current.map(order => order._id === updated._id ? updated : order))}
                       onCreateOrder={handleCreateOrder}
                       onStatusChange={handleOrderStatusChange}
                     />
