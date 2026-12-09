@@ -170,7 +170,7 @@ export function RegisterScreen({ onRegister, error, loading }: RegisterScreenPro
 
         <p className="mt-6 text-center text-sm text-slate-500">
           Vous avez déjà un compte ?{' '}
-          <a href="/" className="font-semibold text-violet-700 hover:text-violet-900">
+          <a href="/login" className="font-semibold text-violet-700 hover:text-violet-900">
             Se connecter
           </a>
         </p>
