@@ -186,7 +186,8 @@ export function OrdersTable({
               <p>Montant lu : {previewOrder.paymentProofAmount != null && previewOrder.paymentProofCurrency ? formatMoney(previewOrder.paymentProofAmount, previewOrder.paymentProofCurrency) : 'Non reconnu'}</p>
               {previewOrder.paymentReviewReason && <p className="text-amber-700">{previewOrder.paymentReviewReason}</p>}
             </div>}
-            {previewOrder?.paymentStatus === 'review' && previewOrder.status === 'pending' && (
+            {previewOrder?.papiOrderReference && <p className="mt-3 text-sm text-slate-600">Cette commande est liée à Papi. Seul le statut de paiement confirmé par Papi permet de valider la commande.</p>}
+            {previewOrder?.paymentStatus === 'review' && previewOrder.status === 'pending' && !previewOrder.papiOrderReference && (
               <div className="mt-4 space-y-3 border-t border-slate-200 pt-3">
                 <p className="text-sm text-slate-600">Une capture ne prouve pas la réception des fonds. Vérifiez la transaction directement dans votre compte de paiement.</p>
                 <label className="flex gap-2 text-sm"><input type="checkbox" checked={fundsReceived} onChange={event => setFundsReceived(event.target.checked)}/> J’ai vérifié la réception réelle du montant et de la référence sur le compte de la boutique.</label>
@@ -479,7 +480,7 @@ export function OrdersTable({
                             className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset outline-none disabled:cursor-wait disabled:opacity-60 ${statusStyles[order.status]}`}
                           >
                             {Object.entries(statusLabels).map(([status, label]) => (
-                              <option key={status} value={status} disabled={Boolean(order.paymentStatus && order.paymentStatus !== 'verified' && (status === 'confirmed' || status === 'delivered'))}>
+                              <option key={status} value={status} disabled={Boolean((order.paymentStatus && order.paymentStatus !== 'verified' && (status === 'confirmed' || status === 'delivered')) || (order.papiOrderReference && ((status === 'cancelled' && !['EXPIRED', 'DISABLED'].includes(order.papiLinkStatus ?? '')) || (status === 'pending' && order.paymentStatus === 'verified'))))}>
                                 {label}
                               </option>
                             ))}
@@ -498,6 +499,8 @@ export function OrdersTable({
                           <p className={order.paymentStatus === 'verified' ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-700'}>
                             {{ awaiting: 'Paiement en attente', review: 'Capture à vérifier', rejected: 'Justificatif refusé', verified: 'Paiement vérifié' }[order.paymentStatus]}
                           </p>
+                          {order.papiOrderReference && <p className="text-slate-500">Papi : {order.paymentStatus === 'verified' ? 'paiement réel confirmé' : order.papiLinkStatus === 'EXPIRED' ? 'lien expiré' : order.papiLinkStatus === 'DISABLED' ? 'lien désactivé' : 'vérification automatique'}</p>}
+                          {order.papiOrderReference && order.paymentStatus === 'verified' && <p className="text-slate-500">{order.papiNotificationSentAt ? 'Client notifié' : 'Notification client en attente'}</p>}
                           {order.paymentVerifiedBy && <p className="text-slate-500">{order.paymentVerifiedBy === 'provider' ? 'Vérifié par le prestataire' : 'Vérifié par la boutique'}</p>}
                           {canReviewPayments && order.paymentProofHash && <button type="button" disabled={paymentBusy} onClick={() => void openProof(order)} className="rounded-lg border border-violet-200 px-2 py-1 font-medium text-violet-700 disabled:opacity-50">Voir la capture</button>}
                         </div>
