@@ -19,6 +19,8 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Une erreur est survenue.';
 }
 
+const subscriptionStatusLabels: Record<string, string> = { active: 'Actif', trialing: 'En période d’essai', past_due: 'Paiement en retard', canceled: 'Annulé', cancelled: 'Annulé', unpaid: 'Impayé', incomplete: 'En attente', incomplete_expired: 'Expiré', inactive: 'Inactif', paused: 'Suspendu' };
+
 function formatPrice(plan: SubscriptionPlan): string {
   if (plan.unitAmount === null) return 'Prix défini par Stripe';
   return new Intl.NumberFormat('fr-FR', {
@@ -112,15 +114,15 @@ export function BillingPanel() {
         </div>
       )}
 
-      <section className="flex flex-col gap-4 rounded-2xl bg-slate-900 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
+      <section className="flex min-w-0 flex-col gap-5 rounded-xl border border-[#30362a] bg-[#171914] p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-7">
         <div className="flex items-start gap-4">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/10 text-violet-200">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#B5F000] text-[#171914]">
             <CreditCard size={22} />
           </span>
           <div>
             <p className="text-sm font-medium text-slate-300">Abonnement actuel</p>
             <h2 className="mt-1 text-2xl font-bold capitalize">
-              {subscription?.status ?? (loading ? 'Chargement…' : 'Inactif')}
+              {subscription?.status ? (subscriptionStatusLabels[subscription.status] ?? subscription.status) : (loading ? 'Chargement…' : 'Inactif')}
             </h2>
             {subscription?.periodEnd && (
               <p className="mt-2 text-xs text-slate-400">
@@ -156,7 +158,7 @@ export function BillingPanel() {
           {[0, 1, 2].map((item) => (
             <div
               key={item}
-              className="h-56 animate-pulse rounded-2xl border border-slate-200 bg-white"
+              className="h-56 animate-pulse rounded-2xl border border-[#e4e6df] bg-white"
             />
           ))}
         </div>
@@ -169,22 +171,22 @@ export function BillingPanel() {
           {plans.map((plan) => (
             <article
               key={plan.id}
-              className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+              className="flex min-w-0 flex-col rounded-xl border border-[#e4e6df] bg-white p-5 transition hover:border-[#b9ca9b] sm:p-6"
             >
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-semibold text-slate-900">{plan.name}</h3>
-                <span className="rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-violet-700">
+                <span className="rounded-full bg-[#f0f6df] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#374e16]">
                   {plan.intervalCount && plan.intervalCount > 1
                     ? `/${plan.intervalCount} `
                     : '/'}
                   {plan.interval ?? 'cycle'}
                 </span>
               </div>
-              <p className="mt-5 text-3xl font-bold tracking-tight text-slate-950">
+              <p className="mt-5 break-words text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">
                 {formatPrice(plan)}
               </p>
               {plan.description && (
-                <p className="mt-3 flex-1 text-sm leading-6 text-slate-500">
+                <p className="mt-3 mb-6 flex-1 text-sm leading-6 text-slate-500">
                   {plan.description}
                 </p>
               )}
@@ -192,7 +194,7 @@ export function BillingPanel() {
                 type="button"
                 disabled={working || !subscription?.billingConfigured || subscription.stripeActive || subscription.papiPending || Boolean(subscription.papiPeriodEnd && new Date(subscription.papiPeriodEnd).getTime() > Date.now())}
                 onClick={() => void checkout(plan.id)}
-                className="mt-6 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-auto min-h-11 rounded-[35px] bg-[#171914] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#30362a] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {working ? 'Redirection…' : 'Choisir cette offre'}
               </button>
@@ -201,8 +203,8 @@ export function BillingPanel() {
         </div>
       )}
       {!loading && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">Mobile Money et carte bancaire</h2>
+        <section className="rounded-xl border border-[#e4e6df] bg-white p-5 sm:p-6">
+          <div className="flex items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#eef5dc] text-[#374e16]"><CreditCard size={19} aria-hidden="true" /></span><h2 className="text-lg font-semibold text-slate-900">Mobile Money et carte bancaire</h2></div>
           <p className="mt-2 text-sm text-slate-500">MVola, Orange Money, Airtel Money et carte bancaire via PAPI.</p>
           {subscription?.papiAmount != null && (
             <p className="mt-4 text-3xl font-bold text-slate-950">
@@ -214,10 +216,10 @@ export function BillingPanel() {
           {subscription?.papiPending && <p role="status" className="mt-3 text-sm text-amber-700">Paiement en attente de confirmation. Actualisez après le paiement.</p>}
           {subscription?.stripeActive && <p className="mt-3 text-sm text-amber-700">Un abonnement Stripe est déjà associé à votre boutique.</p>}
           <div className="mt-5 flex flex-wrap gap-3">
-            <button type="button" disabled={working || !subscription?.papiConfigured || subscription.stripeActive} onClick={() => void checkoutPapi()} className="rounded-xl bg-[#211d3b] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+            <button type="button" disabled={working || !subscription?.papiConfigured || subscription.stripeActive} onClick={() => void checkoutPapi()} className="rounded-[35px] bg-[#171914] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
               {working ? 'Redirection…' : subscription?.papiPending ? 'Reprendre le paiement' : 'Payer avec PAPI'}
             </button>
-            <button type="button" disabled={working} onClick={() => void load()} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600">Actualiser</button>
+            <button type="button" disabled={working} onClick={() => void load()} className="rounded-xl border border-[#e4e6df] px-4 py-2.5 text-sm font-medium text-slate-600">Actualiser</button>
           </div>
           {!subscription?.papiConfigured && <p className="mt-3 text-xs text-amber-700">Ce moyen de paiement est momentanément indisponible.</p>}
         </section>
