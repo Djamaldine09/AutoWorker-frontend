@@ -113,7 +113,7 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
             <button
               type="submit"
               disabled={loading}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#171914] px-4 text-sm font-semibold text-white transition hover:bg-[#30362a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#56721b] disabled:cursor-wait disabled:opacity-60"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-[35px] bg-[#171914] px-4 text-sm font-semibold text-white transition hover:bg-[#30362a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#56721b] disabled:cursor-wait disabled:opacity-60"
             >
               {loading ? (
                 <>
@@ -123,7 +123,6 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
               ) : (
                 <>
                   Se connecter
-                  <ArrowRight size={17} aria-hidden="true" />
                 </>
               )}
             </button>
