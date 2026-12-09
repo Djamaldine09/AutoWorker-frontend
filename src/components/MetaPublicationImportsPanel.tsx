@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { Clock, ExternalLink, PackageCheck, ScanSearch } from 'lucide-react';
 import { fetchMetaPublicationImports } from '../services/api';
 import type { MetaPublicationImport } from '../services/api';
 
@@ -59,10 +59,24 @@ export function MetaPublicationImportsPanel() {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-        <div className="rounded-lg border border-emerald-100 bg-emerald-50/60 p-3 sm:p-4"><p className="text-xs text-emerald-700">Produits ajoutés</p><p className="mt-1 text-xl font-bold text-emerald-800">{importedCount}</p></div>
-        <div className="rounded-lg border border-amber-100 bg-amber-50/60 p-3 sm:p-4"><p className="text-xs text-amber-700">À vérifier</p><p className="mt-1 text-xl font-bold text-amber-800">{candidatesCount}</p></div>
-        <div className="rounded-lg border border-[#e4e6df] bg-slate-50 p-3 sm:p-4"><p className="text-xs text-slate-600">Non reconnus</p><p className="mt-1 text-xl font-bold text-slate-800">{ignoredCount}</p></div>
+      <div className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
+        {[
+          { label: 'Produits ajoutés', value: importedCount, detail: 'Importés dans le catalogue', icon: PackageCheck, tone: 'from-[#e0f3e9] to-[#effaf4]', iconStyle: 'bg-white/70 text-emerald-800' },
+          { label: 'À vérifier', value: candidatesCount, detail: 'En attente de validation', icon: Clock, tone: 'from-[#fff4be] to-[#fff8dd]', iconStyle: 'bg-white/70 text-amber-800' },
+          { label: 'Non reconnus', value: ignoredCount, detail: 'Non ajoutés au catalogue', icon: ScanSearch, tone: 'from-[#edddfa] to-[#f7edfd]', iconStyle: 'bg-white/70 text-violet-800' },
+        ].map(({ label, value, detail, icon: Icon, tone, iconStyle }) => (
+          <article key={label} className={`relative min-w-0 overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-[#21152f] sm:p-5 ${tone}`}>
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-16 size-40 rounded-full border-[18px] border-white/35" />
+            <div className="relative flex items-center justify-between gap-2">
+              <h3 className="min-w-0 text-sm font-semibold leading-5">{label}</h3>
+              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${iconStyle}`}>
+                <Icon size={20} aria-hidden="true" />
+              </span>
+            </div>
+            <p className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere]">{loading ? '—' : value.toLocaleString('fr-FR')}</p>
+            <p className="relative mt-1 text-xs leading-5 text-slate-600">{detail}</p>
+          </article>
+        ))}
       </div>
 
       <div className="mt-5 grid gap-2 border-y border-[#eceee7] py-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_180px]">
