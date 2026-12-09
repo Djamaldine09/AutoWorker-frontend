@@ -18,14 +18,13 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
   };
 
   return (
-    <main className="grid min-h-screen bg-slate-950 lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between">
+    <main className="grid min-h-screen bg-[#f7f8fc] lg:grid-cols-[1.05fr_0.95fr]">
+      <section className="relative hidden overflow-hidden bg-slate-950 p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-16">
         <div className="absolute -left-40 -top-32 size-[520px] rounded-full bg-violet-600/30 blur-3xl" />
         <div className="absolute -bottom-48 right-0 size-[460px] rounded-full bg-indigo-500/20 blur-3xl" />
-        <div className="relative flex items-center gap-3">
-          <img src={import.meta.env.BASE_URL + 'autoworker-login-logo.svg'} alt="" width={192} height={192} className="size-48 shrink-0 object-contain" />
-          <span className="text-lg font-bold tracking-tight">AutoWorker</span>
-        </div>
+        <p className="relative text-sm font-semibold tracking-wide text-slate-300">
+          Espace professionnel
+        </p>
         <div className="relative max-w-xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-violet-300">
             Commerce conversationnel
@@ -45,13 +44,20 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
         </p>
       </section>
 
-      <section className="flex items-center justify-center bg-[#f7f8fc] px-5 py-12">
-        <div className="w-full max-w-md">
-          <div className="mb-9 lg:hidden">
-            <img src={import.meta.env.BASE_URL + 'autoworker-login-logo.svg'} alt="" width={192} height={192} className="size-48 max-w-full object-contain" />
-            <p className="mt-3 font-bold text-slate-900">AutoWorker</p>
+      <section className="flex min-w-0 items-center justify-center bg-[#f7f8fc] px-5 py-8 sm:px-8 sm:py-12">
+        <div className="w-full min-w-0 max-w-md">
+          {/* The original PNG has transparent margins. Clip only those margins,
+              keeping the complete wordmark at a readable size on every screen. */}
+          <div className="relative mx-auto mb-5 aspect-[5/2] w-full max-w-[260px] overflow-hidden sm:mb-7 sm:max-w-[300px]">
+            <img
+              src={import.meta.env.BASE_URL + 'file_00000000c8f08211a259ee75b05a806e.png'}
+              alt="AutoWorker"
+              width={1254}
+              height={1254}
+              className="absolute left-1/2 top-1/2 h-auto w-[125%] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain"
+            />
           </div>
-          <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-200/40 sm:p-9">
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/40 sm:p-9">
             <span className="grid size-12 place-items-center rounded-2xl bg-violet-50 text-violet-700">
               <LockKeyhole size={21} />
             </span>
