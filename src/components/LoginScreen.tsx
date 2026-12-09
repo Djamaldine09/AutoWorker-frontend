@@ -128,6 +128,45 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
             </button>
           </form>
 
+          <div className="mt-6" aria-label="Connexion avec un réseau social">
+            <div className="flex items-center gap-3">
+              <span className="h-px flex-1 bg-[#eceee7]" />
+              <span className="shrink-0 text-xs text-[#62665d]">ou continuer avec</span>
+              <span className="h-px flex-1 bg-[#eceee7]" />
+            </div>
+            <div className="mt-4 grid gap-3">
+              <button
+                type="button"
+                disabled
+                aria-describedby="social-login-status"
+                className="relative flex h-12 w-full items-center justify-center rounded-[35px] border border-[#747775] bg-white px-10 text-sm font-medium text-[#1f1f1f] disabled:cursor-not-allowed"
+              >
+                <svg aria-hidden="true" viewBox="0 0 48 48" className="absolute left-4 size-5 shrink-0">
+                  <path fill="#4285F4" d="M43.61 24.46c0-1.36-.12-2.66-.35-3.92H24v7.42h11a9.4 9.4 0 0 1-4.08 6.18v5.14h6.61c3.87-3.56 6.08-8.82 6.08-14.82z" />
+                  <path fill="#34A853" d="M24 44c5.51 0 10.13-1.83 13.53-4.72l-6.61-5.14c-1.83 1.23-4.17 1.95-6.92 1.95-5.32 0-9.83-3.6-11.44-8.44H5.73v5.3A20 20 0 0 0 24 44z" />
+                  <path fill="#FBBC05" d="M12.56 27.65a12.02 12.02 0 0 1 0-7.3v-5.3H5.73a20 20 0 0 0 0 17.9l6.83-5.3z" />
+                  <path fill="#EA4335" d="M24 11.91c3 0 5.69 1.03 7.81 3.06l5.85-5.85C34.12 5.82 29.5 4 24 4A20 20 0 0 0 5.73 15.05l6.83 5.3C14.17 15.51 18.68 11.91 24 11.91z" />
+                </svg>
+                Continuer avec Google
+              </button>
+              <button
+                type="button"
+                disabled
+                aria-describedby="social-login-status"
+                className="relative flex h-12 w-full items-center justify-center rounded-[35px] border border-[#747775] bg-white px-10 text-sm font-medium text-[#1f1f1f] disabled:cursor-not-allowed"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="absolute left-4 size-5 shrink-0">
+                  <circle cx="12" cy="12" r="12" fill="#0866FF" />
+                  <path fill="#FFFFFF" d="M16.67 15.47l.55-3.47h-3.33V9.75c0-.95.46-1.87 1.95-1.87h1.52V4.93s-1.38-.24-2.7-.24c-2.76 0-4.56 1.67-4.56 4.69V12H7.04v3.47h3.06v8.38a12 12 0 0 0 3.79 0v-8.38z" />
+                </svg>
+                Continuer avec Facebook
+              </button>
+            </div>
+            <p id="social-login-status" className="mt-3 text-center text-xs leading-5 text-[#62665d]">
+              Connexion sociale bientôt disponible.
+            </p>
+          </div>
+
           <div className="mt-7 border-t border-[#eceee7] pt-6 text-center">
             <p className="text-sm leading-6 text-[#62665d]">
               Pas encore de compte ?
