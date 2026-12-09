@@ -167,6 +167,17 @@ export interface PlatformOverview {
   };
 }
 
+export type PaymentProvider = 'mvola' | 'orange_money' | 'airtel_money' | 'papi' | 'stripe' | 'paypal' | 'bank_transfer' | 'other';
+export interface ShopPaymentMethod {
+  id: string;
+  provider: PaymentProvider;
+  account: string;
+  beneficiary: string;
+  currency: Currency;
+  enabled: boolean;
+  instructions: string;
+}
+
 export interface ShopSettings {
   id: string;
   name: string;
@@ -175,6 +186,7 @@ export interface ShopSettings {
   subscriptionStatus: string;
   deliveryZones: Array<{ name: string; fee: number; currency?: Currency; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null; postalRestriction?: boolean }>;
   paymentInstructions: string;
+  paymentMethods?: ShopPaymentMethod[];
   meta: {
     connected: boolean;
     pageId?: string;
@@ -432,6 +444,7 @@ export async function updateShopSettings(input: {
   name?: string;
   deliveryZones?: Array<{ name: string; fee: number; currency?: Currency; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null; postalRestriction?: boolean }>;
   paymentInstructions?: string;
+  paymentMethods?: ShopPaymentMethod[];
 }): Promise<ShopSettings> {
   const { data } = await api.patch<ShopSettings>('/shop/settings', input);
   return data;
