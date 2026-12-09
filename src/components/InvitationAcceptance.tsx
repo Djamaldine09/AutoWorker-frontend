@@ -1,5 +1,6 @@
+import { BrandLogo } from './BrandLogo';
 import axios from 'axios';
-import { AlertCircle, CheckCircle2, KeyRound, Sparkles } from 'lucide-react';
+import { AlertCircle, CheckCircle2, KeyRound } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -45,11 +46,9 @@ export function InvitationAcceptance({ token, onAccept }: InvitationAcceptancePr
   return (
     <main className="grid min-h-screen place-items-center bg-[#f7f8fc] px-5 py-12">
       <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-200/50 sm:p-9">
-        <span className="grid size-12 place-items-center rounded-2xl bg-violet-50 text-violet-700">
-          <Sparkles size={21} />
-        </span>
+        <BrandLogo className="size-12 rounded-2xl" />
         <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-violet-700">
-          Invitation Standardiste
+          Invitation AutoWorker
         </p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
           Activez votre compte
