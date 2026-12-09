@@ -598,7 +598,7 @@ function App() {
       <div className="min-w-0 md:pl-[224px]">
         <header className="sticky top-0 z-20 border-b border-[#efedf2] bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
-            <div className="flex items-center gap-2 font-bold md:hidden"><BrandLogo className="size-8 rounded-lg" />AutoWorker</div>
+            <div className="flex items-center gap-2 font-bold md:hidden"><BrandLogo className="size-8" />AutoWorker</div>
             <div className="relative order-last min-w-0 basis-full sm:order-none sm:max-w-md sm:flex-1 sm:basis-auto">
               <form onSubmit={event=>{event.preventDefault();if(searchResults[0])navigate(searchResults[0].id);}} className="flex min-w-0 items-center gap-2 rounded-xl bg-[#f5f3f8] px-3 py-2">
                 <Search size={17} className="shrink-0 text-slate-500"/>
