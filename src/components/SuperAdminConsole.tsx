@@ -1,3 +1,4 @@
+import { BrandLogo } from './BrandLogo';
 import axios from 'axios';
 import {
   AlertCircle,
@@ -168,7 +169,7 @@ export function SuperAdminConsole({ name, email, onLogout }: { name: string; ema
     <div className="min-h-screen w-full bg-white text-[#21152f]">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[224px] flex-col border-r border-[#efedf2] bg-white p-4 md:flex">
         <div className="mb-8 flex items-center gap-3 px-2 py-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#21152f] text-white"><Store size={20}/></span>
+          <BrandLogo />
           <div className="min-w-0"><p className="font-bold tracking-tight">AutoWorker</p><p className="text-[11px] text-slate-500">Administration SaaS</p></div>
         </div>
         <nav aria-label="Administration" className="space-y-1">
@@ -183,7 +184,7 @@ export function SuperAdminConsole({ name, email, onLogout }: { name: string; ema
       <div className="min-w-0 md:pl-[224px]">
         <header className="sticky top-0 z-20 border-b border-[#efedf2] bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
-            <span className="font-bold md:hidden">AutoWorker</span>
+            <div className="flex items-center gap-2 font-bold md:hidden"><BrandLogo className="size-8 rounded-lg" />AutoWorker</div>
             <form onSubmit={e=>{e.preventDefault(); if(tab!=='users'&&tab!=='subscriptions'&&tab!=='shops')setTab('shops');}} className="order-last flex min-w-0 basis-full items-center gap-2 rounded-xl bg-[#f5f3f8] px-3 py-2 sm:order-none sm:max-w-md sm:flex-1 sm:basis-auto">
               <Search size={17} className="shrink-0 text-slate-500"/>
               <input aria-label="Rechercher" value={search} onChange={e=>{setSearch(e.target.value);if(tab!=='users'&&tab!=='subscriptions'&&tab!=='shops')setTab('shops');}} placeholder="Rechercher une boutique ou un utilisateur" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/>
