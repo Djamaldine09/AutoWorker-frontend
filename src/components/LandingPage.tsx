@@ -1,0 +1,206 @@
+import { useEffect, useRef } from 'react';
+import { ArrowRight, Bot, Boxes, Check, ClipboardList, CreditCard, MessageCircle, MessageSquareText, PackageCheck, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
+import './LandingPage.css';
+
+const asset = (name: string) => import.meta.env.BASE_URL + name;
+
+const features = [
+  { icon: MessageSquareText, title: 'Répondez à vos clients', description: 'Retrouvez les messages privés Facebook et Instagram dans une boîte de réception et laissez votre assistant IA répondre aux demandes.', tone: 'mint' },
+  { icon: MessageCircle, title: 'Transformez les commentaires', description: 'Suivez les commentaires de vos publications et les réponses automatiques de votre assistant.', tone: 'blue' },
+  { icon: Sparkles, title: 'Importez vos publications', description: 'AutoWorker analyse les publications Meta et détecte les produits, les prix et les descriptions.', tone: 'lilac' },
+  { icon: Boxes, title: 'Maîtrisez votre stock', description: 'Organisez votre catalogue, actualisez vos références et suivez les produits disponibles.', tone: 'sand' },
+  { icon: ClipboardList, title: 'Gérez vos commandes', description: 'Centralisez les commandes, les adresses de livraison et le suivi des statuts dans votre espace boutique.', tone: 'blue' },
+  { icon: CreditCard, title: 'Suivez vos paiements', description: 'Configurez les moyens de paiement de votre boutique et suivez les confirmations selon votre prestataire.', tone: 'mint' },
+] as const;
+
+const steps = [
+  { number: '01', title: 'Créez votre boutique', description: 'Inscrivez-vous et configurez votre espace AutoWorker.' },
+  { number: '02', title: 'Connectez vos comptes Meta', description: 'Associez votre Page Facebook ou votre compte Instagram professionnel.' },
+  { number: '03', title: 'Laissez votre assistant travailler', description: 'Retrouvez les échanges, les produits détectés et les commandes dans le tableau de bord.' },
+];
+
+const questions = [
+  { question: 'À qui s’adresse AutoWorker ?', answer: 'Aux commerçants qui vendent via Facebook ou Instagram et souhaitent centraliser leurs échanges, leur catalogue et leurs commandes.' },
+  { question: 'Puis-je conserver la main sur mes conversations ?', answer: 'Oui. Vous pouvez suivre les conversations et transférer leur traitement à un conseiller depuis votre espace boutique.' },
+  { question: 'Comment les paiements sont-ils confirmés ?', answer: 'La confirmation automatique dépend de la connexion à un prestataire compatible et de la vérification réelle de la transaction. Une capture seule ne prouve pas un paiement.' },
+  { question: 'Comment consulter les offres d’abonnement ?', answer: 'Créez votre compte ou connectez-vous, puis ouvrez la rubrique Abonnement pour consulter les offres disponibles pour votre boutique.' },
+];
+
+function Wordmark() {
+  return (
+    <span className="awlp-wordmark">
+      <img src={asset('file_00000000c8f08211a259ee75b05a806e.png')} alt="AutoWorker" width={1254} height={1254} />
+    </span>
+  );
+}
+
+function PhoneDemo() {
+  return (
+    <div className="awlp-phone" aria-hidden="true">
+      <div className="awlp-phone-screen">
+        <div className="awlp-phone-status"><span>9:41</span><span>● ● ▰</span></div>
+        <div className="awlp-phone-brand"><span className="awlp-phone-mark">AW</span><strong>AutoWorker</strong><span className="awlp-phone-live" /></div>
+        <div className="awlp-phone-greeting"><small>ESPACE BOUTIQUE</small><h3>Bonjour !</h3><p>Voici l’activité de votre boutique.</p></div>
+        <div className="awlp-phone-metrics">
+          <div><ClipboardList size={15} /><small>Commandes</small><strong>12</strong></div>
+          <div><MessageCircle size={15} /><small>Messages</small><strong>24</strong></div>
+        </div>
+        <div className="awlp-phone-section"><strong>Conversation</strong><span>Assistant IA</span></div>
+        <div className="awlp-phone-chat">
+          <div className="awlp-chat-contact"><img src={asset('facebook-icon.svg')} alt="" /><span>Client Messenger</span></div>
+          <div className="awlp-chat-client">Bonjour, ce produit est disponible ?</div>
+          <div className="awlp-chat-assistant">Bonjour ! Oui, il est en stock. Je peux vous aider à commander.</div>
+          <div className="awlp-chat-client">Super, je souhaite commander.</div>
+          <div className="awlp-phone-order"><span><PackageCheck size={17} /></span><div><strong>Nouvelle commande</strong><small>À traiter</small></div><Check size={14} /></div>
+        </div>
+        <div className="awlp-phone-tabs"><ClipboardList size={19} /><Boxes size={19} /><MessageCircle size={19} /><Sparkles size={19} /></div>
+      </div>
+    </div>
+  );
+}
+
+export function LandingPage() {
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const elements = Array.from(root.querySelectorAll<HTMLElement>('[data-awlp-reveal]'));
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('awlp-revealed');
+          observer.unobserve(entry.target);
+        }
+      }
+    }, { threshold: 0.12 });
+    for (const element of elements) {
+      element.classList.add('awlp-reveal-ready');
+      observer.observe(element);
+    }
+    return () => {
+      observer.disconnect();
+      for (const element of elements) element.classList.remove('awlp-reveal-ready', 'awlp-revealed');
+    };
+  }, []);
+
+  return (
+    <div className="awlp" ref={rootRef}>
+      <a href="#accueil" className="awlp-skip">Aller au contenu</a>
+      <header className="awlp-header">
+        <nav className="awlp-nav" aria-label="Navigation principale">
+          <a href="/" className="awlp-brand" aria-label="AutoWorker, accueil"><Wordmark /></a>
+          <div className="awlp-nav-links">
+            <a href="#fonctionnalites">Fonctionnalités</a>
+            <a href="#comment-ca-marche">Comment ça marche</a>
+            <a href="#faq">FAQ</a>
+          </div>
+          <div className="awlp-nav-actions"><a href="/login" className="awlp-login-link">Connexion</a><a href="/register" className="awlp-button awlp-button-dark awlp-nav-cta">Commencer <ArrowRight size={15} aria-hidden="true" /></a></div>
+        </nav>
+      </header>
+
+      <main id="accueil">
+        <section className="awlp-hero" aria-labelledby="awlp-title">
+          <div className="awlp-hero-glow" aria-hidden="true" />
+          <div className="awlp-hero-copy">
+            <p className="awlp-eyebrow awlp-enter awlp-enter-1"><span><Sparkles size={13} aria-hidden="true" /> IA</span> Votre assistant e-commerce intelligent</p>
+            <h1 id="awlp-title" className="awlp-enter awlp-enter-2">Vendez plus simplement.<br className="awlp-desktop-break" /> <span>Automatisez votre boutique.</span></h1>
+            <p className="awlp-intro awlp-enter awlp-enter-3">AutoWorker réunit Facebook, Instagram, votre catalogue et vos commandes dans un seul espace. Votre assistant IA s’occupe des échanges pour vous aider à vous concentrer sur votre activité.</p>
+            <div className="awlp-actions awlp-enter awlp-enter-4">
+              <a className="awlp-button awlp-button-dark" href="/register">Créer ma boutique <span className="awlp-arrow"><ArrowRight size={16} aria-hidden="true" /></span></a>
+              <a className="awlp-button awlp-button-outline" href="#fonctionnalites">Découvrir les fonctionnalités</a>
+            </div>
+          </div>
+          <div className="awlp-stage awlp-enter awlp-enter-5">
+            <div className="awlp-stage-orbit" aria-hidden="true" />
+            <div className="awlp-float awlp-float-left">
+              <span className="awlp-float-icon awlp-float-icon-green"><Bot size={21} aria-hidden="true" /></span>
+              <h2>Un assistant qui vous accompagne</h2>
+              <p>Des réponses automatiques aux messages et aux commentaires de vos clients.</p>
+              <div className="awlp-float-integrations">
+                <img src={asset('facebook-icon.svg')} alt="Facebook" />
+                <img src={asset('instagram-icon.svg')} alt="Instagram" />
+                <span>Une seule interface</span>
+              </div>
+            </div>
+            <div className="awlp-phone-wrap"><PhoneDemo /></div>
+            <div className="awlp-float awlp-float-right">
+              <span className="awlp-float-icon awlp-float-icon-blue"><PackageCheck size={21} aria-hidden="true" /></span>
+              <h2>De la conversation à la commande</h2>
+              <p>Gardez le suivi des produits, des commandes et des paiements de votre boutique.</p>
+              <div className="awlp-float-status"><span><Check size={13} aria-hidden="true" /></span> Commande enregistrée</div>
+            </div>
+          </div>
+          <p className="awlp-demo-caption">Aperçu illustratif de l’espace boutique</p>
+          <div className="awlp-integrations" aria-label="Intégrations Meta">
+            <p>Connectez les canaux où vos clients vous retrouvent</p>
+            <div>
+              <span className="awlp-meta"><img src={asset('meta.svg')} alt="" /> <strong>Meta</strong></span>
+              <img className="awlp-social-wordmark" src={asset('facebook-wordmark.svg')} alt="Facebook" />
+              <img className="awlp-social-wordmark" src={asset('instagram-wordmark.svg')} alt="Instagram" />
+            </div>
+          </div>
+        </section>
+
+        <section id="fonctionnalites" className="awlp-section awlp-features">
+          <div className="awlp-section-heading" data-awlp-reveal>
+            <p className="awlp-kicker"><Sparkles size={14} aria-hidden="true" /> Tout au même endroit</p>
+            <h2>Votre commerce mérite<br className="awlp-desktop-break" /> un espace qui lui simplifie la vie.</h2>
+            <p>De la première question du client à la préparation de sa commande, gardez le contrôle de votre activité.</p>
+          </div>
+          <div className="awlp-feature-grid">
+            {features.map(({ icon: Icon, title, description, tone }) => (
+              <article key={title} className="awlp-feature" data-awlp-reveal>
+                <span className={'awlp-feature-icon awlp-tone-' + tone}><Icon size={25} aria-hidden="true" /></span>
+                <h3>{title}</h3><p>{description}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="comment-ca-marche" className="awlp-section awlp-process">
+          <div className="awlp-section-heading" data-awlp-reveal>
+            <p className="awlp-kicker"><RefreshCw size={14} aria-hidden="true" /> Mise en route</p>
+            <h2>Trois étapes pour démarrer.</h2>
+            <p>Créez votre espace, connectez vos réseaux et organisez votre activité.</p>
+          </div>
+          <div className="awlp-step-grid">
+            {steps.map(({ number, title, description }) => (
+              <article className="awlp-step" key={number} data-awlp-reveal>
+                <span>{number}</span><h3>{title}</h3><p>{description}</p>
+              </article>
+            ))}
+          </div>
+          <div className="awlp-process-action" data-awlp-reveal><a href="/register" className="awlp-button awlp-button-dark">Commencer maintenant <ArrowRight size={17} aria-hidden="true" /></a></div>
+        </section>
+
+        <section id="faq" className="awlp-section awlp-faq">
+          <div className="awlp-section-heading awlp-faq-heading" data-awlp-reveal>
+            <p className="awlp-kicker"><MessageCircle size={14} aria-hidden="true" /> Questions fréquentes</p>
+            <h2>Tout savoir<br /> sur AutoWorker.</h2>
+            <p>Les réponses aux questions essentielles avant de créer votre boutique.</p>
+          </div>
+          <div className="awlp-faq-list" data-awlp-reveal>
+            {questions.map(({ question, answer }) => (
+              <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>
+            ))}
+          </div>
+        </section>
+
+        <section className="awlp-final" data-awlp-reveal>
+          <p className="awlp-kicker"><ShieldCheck size={16} aria-hidden="true" /> Votre espace boutique</p>
+          <h2>Prêt à faire évoluer votre commerce ?</h2>
+          <p>Retrouvez vos clients, vos produits et vos commandes dans AutoWorker.</p>
+          <a href="/register" className="awlp-button awlp-button-lime">Créer mon compte <ArrowRight size={18} aria-hidden="true" /></a>
+          <a href="/login" className="awlp-final-login">J’ai déjà un compte</a>
+        </section>
+      </main>
+
+      <footer className="awlp-footer">
+        <a href="/" aria-label="AutoWorker, accueil"><Wordmark /></a>
+        <span>© {new Date().getFullYear()} AutoWorker</span>
+        <div><a href="#fonctionnalites">Fonctionnalités</a><a href="/login">Connexion</a><a href="/register">Inscription</a></div>
+      </footer>
+    </div>
+  );
+}
