@@ -1,4 +1,5 @@
-import { AlertCircle, ArrowRight, LockKeyhole, Sparkles } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
+import { AlertCircle, ArrowRight, LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -23,10 +24,8 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
         <div className="absolute -left-40 -top-32 size-[520px] rounded-full bg-violet-600/30 blur-3xl" />
         <div className="absolute -bottom-48 right-0 size-[460px] rounded-full bg-indigo-500/20 blur-3xl" />
         <div className="relative flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-2xl bg-violet-500 text-white">
-            <Sparkles size={21} />
-          </span>
-          <span className="text-lg font-bold tracking-tight">Standardiste</span>
+          <BrandLogo className="size-11 rounded-2xl" />
+          <span className="text-lg font-bold tracking-tight">AutoWorker</span>
         </div>
         <div className="relative max-w-xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-violet-300">
@@ -50,10 +49,8 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
       <section className="flex items-center justify-center bg-[#f7f8fc] px-5 py-12">
         <div className="w-full max-w-md">
           <div className="mb-9 lg:hidden">
-            <span className="grid size-11 place-items-center rounded-2xl bg-violet-700 text-white shadow-lg shadow-violet-200">
-              <Sparkles size={21} />
-            </span>
-            <p className="mt-3 font-bold text-slate-900">Standardiste</p>
+            <BrandLogo className="size-12 rounded-2xl" />
+            <p className="mt-3 font-bold text-slate-900">AutoWorker</p>
           </div>
           <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-200/40 sm:p-9">
             <span className="grid size-12 place-items-center rounded-2xl bg-violet-50 text-violet-700">
