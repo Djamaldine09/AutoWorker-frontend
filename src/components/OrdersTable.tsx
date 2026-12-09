@@ -1,7 +1,7 @@
 import { PackageOpen, Plus, Save, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { formatMoney, quoteOrder } from '../services/api';
+import { fetchPaymentProof, formatMoney, quoteOrder, reviewOrderPayment } from '../services/api';
 import type {
   CreateOrderInput,
   OrderQuote,
@@ -15,6 +15,8 @@ interface OrdersTableProps {
   products: Product[];
   canCreateOrders: boolean;
   canUpdateStatus: boolean;
+  canReviewPayments: boolean;
+  onPaymentReviewed: (order: Order) => void;
   onCreateOrder: (input: CreateOrderInput) => Promise<boolean>;
   onStatusChange: (orderId: string, status: OrderStatus) => Promise<boolean>;
 }
@@ -44,10 +46,45 @@ export function OrdersTable({
   products,
   canCreateOrders,
   canUpdateStatus,
+  canReviewPayments,
+  onPaymentReviewed,
   onCreateOrder,
   onStatusChange,
 }: OrdersTableProps) {
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [proofPreview, setProofPreview] = useState<{ orderId: string; hash: string; url: string } | null>(null);
+  const [fundsReceived, setFundsReceived] = useState(false);
+  useEffect(() => {
+    const url = proofPreview?.url;
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [proofPreview]);
+  const openProof = async (order: Order) => {
+    if (!order.paymentProofHash) return;
+    setPaymentError('');
+    setPaymentBusy(true);
+    setFundsReceived(false);
+    try {
+      const blob = await fetchPaymentProof(order._id);
+      setProofPreview({ orderId: order._id, hash: order.paymentProofHash, url: URL.createObjectURL(blob) });
+    } catch { setPaymentError('Impossible de charger la capture. Actualisez les commandes.'); }
+    finally { setPaymentBusy(false); }
+  };
+  const reviewProof = async (decision: 'verified' | 'rejected') => {
+    if (!proofPreview || (decision === 'verified' && !fundsReceived)) return;
+    setPaymentBusy(true);
+    setPaymentError('');
+    try {
+      const updated = await reviewOrderPayment(proofPreview.orderId, proofPreview.hash, decision);
+      onPaymentReviewed(updated);
+      setProofPreview(null);
+    } catch (error: unknown) {
+      const message = (error as { response?: { data?: { message?: string } } }).response?.data?.message;
+      setPaymentError(typeof message === 'string' ? message : 'Impossible de vérifier ce paiement.');
+    } finally { setPaymentBusy(false); }
+  };
+  const previewOrder = proofPreview ? orders.find(order => order._id === proofPreview.orderId && order.paymentProofHash === proofPreview.hash) : undefined;
   const [customerSenderId, setCustomerSenderId] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
@@ -133,6 +170,35 @@ export function OrdersTable({
 
   return (
     <div className="min-w-0 w-full space-y-4">
+      {paymentError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{paymentError}</p>}
+      {proofPreview && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Justificatif de paiement">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-auto rounded-2xl bg-white p-5 shadow-xl">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-semibold text-slate-900">Capture de paiement</h3>
+              <button type="button" disabled={paymentBusy} onClick={() => setProofPreview(null)} aria-label="Fermer" className="rounded-lg p-2"><X size={20}/></button>
+            </div>
+            <img src={proofPreview.url} alt="Justificatif envoyé par le client" className="mx-auto max-h-[45vh] max-w-full object-contain"/>
+            {paymentError && <p role="alert" className="mt-2 text-sm text-rose-700">{paymentError}</p>}
+            {previewOrder && <div className="mt-3 space-y-1 text-sm text-slate-700">
+              <p>Total attendu : {formatMoney(previewOrder.totalAmount, previewOrder.currency)}</p>
+              <p>Référence lue : {previewOrder.paymentReference || 'Non reconnue'}</p>
+              <p>Montant lu : {previewOrder.paymentProofAmount != null && previewOrder.paymentProofCurrency ? formatMoney(previewOrder.paymentProofAmount, previewOrder.paymentProofCurrency) : 'Non reconnu'}</p>
+              {previewOrder.paymentReviewReason && <p className="text-amber-700">{previewOrder.paymentReviewReason}</p>}
+            </div>}
+            {previewOrder?.paymentStatus === 'review' && previewOrder.status === 'pending' && (
+              <div className="mt-4 space-y-3 border-t border-slate-200 pt-3">
+                <p className="text-sm text-slate-600">Une capture ne prouve pas la réception des fonds. Vérifiez la transaction directement dans votre compte de paiement.</p>
+                <label className="flex gap-2 text-sm"><input type="checkbox" checked={fundsReceived} onChange={event => setFundsReceived(event.target.checked)}/> J’ai vérifié la réception réelle du montant et de la référence sur le compte de la boutique.</label>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={paymentBusy || !fundsReceived || !previewOrder.paymentReference || previewOrder.paymentProofAmount !== previewOrder.totalAmount || previewOrder.paymentProofCurrency !== (previewOrder.currency ?? 'EUR')} onClick={() => void reviewProof('verified')} className="rounded-xl bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Confirmer le paiement</button>
+                  <button type="button" disabled={paymentBusy} onClick={() => void reviewProof('rejected')} className="rounded-xl border border-rose-200 px-3 py-2 text-sm text-rose-700">Refuser le justificatif</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {canCreateOrders && (
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/30">
           <div className="flex flex-col items-stretch gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -413,7 +479,7 @@ export function OrdersTable({
                             className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset outline-none disabled:cursor-wait disabled:opacity-60 ${statusStyles[order.status]}`}
                           >
                             {Object.entries(statusLabels).map(([status, label]) => (
-                              <option key={status} value={status}>
+                              <option key={status} value={status} disabled={Boolean(order.paymentStatus && order.paymentStatus !== 'verified' && (status === 'confirmed' || status === 'delivered'))}>
                                 {label}
                               </option>
                             ))}
@@ -426,6 +492,15 @@ export function OrdersTable({
                           <span className="size-1.5 rounded-full bg-current" />
                           {statusLabels[order.status]}
                         </span>
+                      )}
+                      {order.paymentStatus && (
+                        <div className="mt-2 space-y-1 text-xs">
+                          <p className={order.paymentStatus === 'verified' ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-700'}>
+                            {{ awaiting: 'Paiement en attente', review: 'Capture à vérifier', rejected: 'Justificatif refusé', verified: 'Paiement vérifié' }[order.paymentStatus]}
+                          </p>
+                          {order.paymentVerifiedBy && <p className="text-slate-500">{order.paymentVerifiedBy === 'provider' ? 'Vérifié par le prestataire' : 'Vérifié par la boutique'}</p>}
+                          {canReviewPayments && order.paymentProofHash && <button type="button" disabled={paymentBusy} onClick={() => void openProof(order)} className="rounded-lg border border-violet-200 px-2 py-1 font-medium text-violet-700 disabled:opacity-50">Voir la capture</button>}
+                        </div>
                       )}
                     </td>
                   </tr>
