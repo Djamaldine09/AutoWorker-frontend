@@ -14,6 +14,8 @@ import type { FormEvent } from 'react';
 import {
   fetchCollaborators,
   fetchShopSettings,
+  fetchMerchantPapiSettings,
+  saveMerchantPapiSettings,
   inviteCollaborator,
   suggestDeliveryPlaces,
   updateShopSettings,
@@ -125,6 +127,25 @@ export function ShopSettingsPanel() {
   const [name, setName] = useState('');
   const [paymentInstructions, setPaymentInstructions] = useState('');
   const [paymentMethods, setPaymentMethods] = useState<ShopPaymentMethod[]>([]);
+  const [papiEnabled, setPapiEnabled] = useState(false);
+  const [papiConfigured, setPapiConfigured] = useState(false);
+  const [papiKey, setPapiKey] = useState('');
+  const [papiSecret, setPapiSecret] = useState('');
+  const [papiSaving, setPapiSaving] = useState(false);
+  const [papiNotice, setPapiNotice] = useState('');
+  const savePapi = async () => {
+    setPapiSaving(true);
+    setPapiNotice('');
+    try {
+      const updated = await saveMerchantPapiSettings({ enabled: papiEnabled, ...(papiKey.trim() ? { apiKey: papiKey.trim() } : {}), ...(papiSecret.trim() ? { secret: papiSecret.trim() } : {}) });
+      setPapiConfigured(updated.configured);
+      setPapiEnabled(updated.enabled);
+      setPapiKey('');
+      setPapiSecret('');
+      setPapiNotice('Configuration enregistrée. La connexion réelle sera vérifiée lors du paiement.');
+    } catch (err) { setPapiNotice(getErrorMessage(err)); }
+    finally { setPapiSaving(false); }
+  };
   const editPayment = (id: string, patch: Partial<ShopPaymentMethod>) => setPaymentMethods(current => current.map(method => method.id === id ? { ...method, ...patch } : method));
   const [zones, setZones] = useState<Array<{ name: string; fee: number; currency?: 'EUR' | 'MGA'; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null; postalRestriction?: boolean }>>([]);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -148,6 +169,8 @@ export function ShopSettingsPanel() {
       setName(nextSettings.name);
       setPaymentInstructions(nextSettings.paymentInstructions);
       setPaymentMethods(nextSettings.paymentMethods ?? []);
+      setPapiEnabled(Boolean(nextSettings.merchantPapiEnabled));
+      void fetchMerchantPapiSettings().then(papi => { setPapiEnabled(papi.enabled); setPapiConfigured(papi.configured); }).catch(() => setPapiNotice('Impossible de charger la configuration Papi.'));
       setZones(nextSettings.deliveryZones);
       setCollaborators(nextCollaborators);
     } catch (loadError) {
@@ -411,6 +434,18 @@ export function ShopSettingsPanel() {
               </div>
             </div>
 
+            <section className="space-y-3 rounded-xl border border-violet-200 bg-violet-50/40 p-4">
+              <h3 className="text-sm font-semibold text-slate-900">Paiements automatiques Papi</h3>
+              <p className="text-xs text-slate-600">Connectez votre propre application marchande Papi. Les commandes en ariary (minimum 300 Ar, montant entier) recevront un lien de paiement unique. Papi vérifiera les fonds, et AutoWorker confirmera la commande. Les opérateurs disponibles dépendent de votre compte Papi.</p>
+              <p className="text-xs text-slate-600"><a href="https://app.papi.mg/" target="_blank" rel="noreferrer" className="font-medium text-violet-700 underline">Ouvrir le tableau de bord Papi</a> — onglet Développeur.</p>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={papiEnabled} onChange={event => setPapiEnabled(event.target.checked)}/> Activer la vérification automatique pour les nouvelles commandes MGA</label>
+              <p className="text-xs text-slate-500">{papiConfigured ? 'Clés enregistrées (non affichées). Laissez les champs vides pour les conserver.' : 'Aucune clé enregistrée.'}</p>
+              <label className="block text-xs font-medium text-slate-700">Clé API marchande<input type="password" autoComplete="new-password" className={fieldClass} value={papiKey} onChange={event => setPapiKey(event.target.value)} maxLength={512}/></label>
+              <label className="block text-xs font-medium text-slate-700">Secret de signature des notifications<input type="password" autoComplete="new-password" className={fieldClass} value={papiSecret} onChange={event => setPapiSecret(event.target.value)} placeholder="pwhsec_…" maxLength={71}/></label>
+              <button type="button" disabled={papiSaving} onClick={() => void savePapi()} className="rounded-xl bg-violet-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">{papiSaving ? 'Enregistrement…' : 'Enregistrer la connexion Papi'}</button>
+              {papiNotice && <p role="status" className="text-xs text-slate-700">{papiNotice}</p>}
+              <p className="text-xs text-slate-500">Les secrets sont chiffrés sur le serveur. Les paiements en EUR et les transferts hors lien Papi restent à vérifier séparément.</p>
+            </section>
             <section className="space-y-3 rounded-xl border border-slate-200 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-900">Moyens de paiement de la boutique</h3>
