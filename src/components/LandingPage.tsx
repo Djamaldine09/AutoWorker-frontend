@@ -104,7 +104,20 @@ export function LandingPage() {
           <div className="awlp-hero-glow" aria-hidden="true" />
           <div className="awlp-hero-copy">
             <p className="awlp-eyebrow awlp-enter awlp-enter-1"><span><Sparkles size={13} aria-hidden="true" /> IA</span> Votre assistant e-commerce intelligent</p>
-            <h1 id="awlp-title" className="awlp-enter awlp-enter-2">Vendez plus simplement.<br className="awlp-desktop-break" /> <span>Automatisez votre boutique.</span></h1>
+            <h1 id="awlp-title" aria-label="Vendez plus simplement. Automatisez votre boutique.">
+              <span className="awlp-title-line" aria-hidden="true">
+                {['Vendez', 'plus', 'simplement.'].map((word, index) => (
+                  <span key={word} className={`awlp-title-word awlp-title-word-${index + 1}`}>{word}{' '}</span>
+                ))}
+              </span>
+              <br className="awlp-desktop-break" />
+              {' '}
+              <span className="awlp-title-line awlp-title-accent" aria-hidden="true">
+                {['Automatisez', 'votre', 'boutique.'].map((word, index) => (
+                  <span key={word} className={`awlp-title-word awlp-title-word-${index + 4}`}>{word}{' '}</span>
+                ))}
+              </span>
+            </h1>
             <p className="awlp-intro awlp-enter awlp-enter-3">AutoWorker réunit Facebook, Instagram, votre catalogue et vos commandes dans un seul espace. Votre assistant IA s’occupe des échanges pour vous aider à vous concentrer sur votre activité.</p>
             <div className="awlp-actions awlp-enter awlp-enter-4">
               <a className="awlp-button awlp-button-dark" href="/register">Créer ma boutique <span className="awlp-arrow"><ArrowRight size={16} aria-hidden="true" /></span></a>
