@@ -73,7 +73,7 @@
 .awlp-float-integrations, .awlp-float-status { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 20px; font-size: .72rem; color: #4d5847; font-weight: 600; }
 .awlp-float-integrations img { width: 23px; height: 23px; object-fit: contain; }
 .awlp-float-status > span { display: grid; width: 22px; height: 22px; place-items: center; background: #e4f4d6; color: #345c1f; border-radius: 50%; }
-.awlp-phone-wrap { width: 100%; max-width: 350px; justify-self: center; padding: 4px; perspective: 1000px; }
+.awlp-phone-wrap { width: 100%; max-width: 340px; justify-self: center; padding: 4px; perspective: 1000px; }
 .awlp-phone { position: relative; overflow: hidden; border: 8px solid #171914; border-radius: 40px; box-shadow: 0 2px 0 2px #444941, -8px 12px 0 -2px #62675f, 0 25px 55px rgba(27,39,22,.19); background: #fff; transform: rotate(-4deg); transition: transform .45s cubic-bezier(.2,.7,.3,1); }
 .awlp-phone-wrap:hover .awlp-phone { transform: rotate(0deg) translateY(-6px); }
 .awlp-phone-screen { position: relative; min-height: 470px; overflow: hidden; border-radius: 31px; padding: 12px 12px 0; background: #f7f8f5; }
@@ -193,7 +193,7 @@
   .awlp-intro { margin-top: 16px; font-size: .91rem; }
   .awlp-actions { flex-direction: column; align-items: stretch; max-width: 330px; margin: 22px auto 0; }
   .awlp-stage { margin-top: 34px; padding: 8px 0; grid-template-columns: minmax(0,1fr); }
-  .awlp-phone-wrap { width: min(100%, 320px, calc(100vw - 58px)); max-width: 320px; margin-bottom: 12px; }
+  .awlp-phone-wrap { width: min(100%, 315px, calc(100vw - 58px)); max-width: 315px; margin-bottom: 12px; }
   .awlp-phone-screen { min-height: 440px; }
   .awlp-float { padding: 20px; }
   .awlp-integrations { margin-top: 30px; }
