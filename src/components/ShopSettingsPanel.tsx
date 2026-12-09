@@ -37,7 +37,7 @@ const paymentProviders: Record<PaymentProvider, string> = { mvola: 'MVola', oran
 const localPaymentProviders: PaymentProvider[] = ['mvola', 'orange_money', 'airtel_money', 'papi'];
 
 const fieldClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100';
+  'w-full rounded-xl border border-[#e4e6df] bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-[#56721b] focus:ring-2 focus:ring-[#d9e9ba]';
 
 
 interface DeliveryPlaceAutocompleteProps {
@@ -98,7 +98,7 @@ function DeliveryPlaceAutocomplete({ onSelect }: DeliveryPlaceAutocompleteProps)
         <p className="mt-1 text-xs text-slate-500">Aucun lieu trouvé pour cette recherche.</p>
       )}
       {suggestions.length > 0 && (
-        <ul className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+        <ul className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-[#e4e6df] bg-white p-1 shadow-xl">
           {suggestions.map((place, index) => (
             <li key={`${place.address}-${index}`}>
               <button
@@ -108,7 +108,7 @@ function DeliveryPlaceAutocomplete({ onSelect }: DeliveryPlaceAutocompleteProps)
                   setQuery(place.address);
                   setSuggestions([]);
                 }}
-                className="w-full rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-violet-50"
+                className="w-full rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-[#f0f6df]"
               >
                 <span className="block font-medium">{place.city || place.region || place.country}</span>
                 <span className="mt-0.5 block text-xs text-slate-500">{place.address}</span>
@@ -268,10 +268,21 @@ export function ShopSettingsPanel() {
         </p>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <nav aria-label="Sections des paramètres" className="flex flex-wrap gap-2 rounded-xl border border-[#e4e6df] bg-white p-3">
+        {[
+          { id: 'shop-delivery', label: 'Boutique et livraison' },
+          { id: 'shop-payment', label: 'Paiements' },
+          { id: 'shop-meta', label: 'Intégrations Meta' },
+          { id: 'shop-team', label: 'Collaborateurs' },
+        ].map(section => (
+          <button key={section.id} type="button" onClick={() => document.getElementById(section.id)?.scrollIntoView({ block: 'start' })} className="rounded-lg bg-[#f1f3ed] px-3 py-2 text-xs font-semibold text-[#30362a] transition hover:bg-[#e8f5bd] focus-visible:outline-2 focus-visible:outline-[#56721b]">{section.label}</button>
+        ))}
+      </nav>
+
+      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <section id="shop-delivery" className="min-w-0 scroll-mt-44 rounded-xl border border-[#e4e6df] bg-white p-4 sm:p-6">
           <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-violet-50 text-violet-700">
+            <span className="grid size-10 place-items-center rounded-xl bg-[#f0f6df] text-[#374e16]">
               <MapPinned size={19} />
             </span>
             <div>
@@ -282,7 +293,7 @@ export function ShopSettingsPanel() {
             </div>
           </div>
 
-          <form onSubmit={saveSettings} className="mt-5 space-y-4">
+          <form onSubmit={saveSettings} className="mt-6 space-y-5">
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-slate-700">
                 Nom de boutique
@@ -303,14 +314,14 @@ export function ShopSettingsPanel() {
                 <button
                   type="button"
                   onClick={() => setZones((current) => [...current, { name: '', fee: 0, currency: 'MGA', countryCode: '', country: '', region: '', city: '', postalCode: '', postalRestriction: false }])}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-violet-700 hover:text-violet-900"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#374e16] hover:text-[#23350a]"
                 >
                   <Plus size={14} /> Ajouter une zone
                 </button>
               </div>
               <div className="space-y-2">
                 {zones.map((zone, index) => (
-                  <div key={`${index}-${zone.name}`} className="grid grid-cols-1 gap-2 rounded-xl border border-slate-100 p-3 sm:grid-cols-2">
+                  <div key={`${index}-${zone.name}`} className="grid grid-cols-1 gap-2 rounded-xl border border-[#eceee7] p-3 sm:grid-cols-2">
                     <DeliveryPlaceAutocomplete
                       onSelect={(place) =>
                         setZones((current) =>
@@ -427,29 +438,29 @@ export function ShopSettingsPanel() {
                   </div>
                 ))}
                 {zones.length === 0 && (
-                  <p className="rounded-xl border border-dashed border-slate-200 px-4 py-3 text-xs text-slate-500">
+                  <p className="rounded-xl border border-dashed border-[#e4e6df] px-4 py-3 text-xs text-slate-500">
                     Aucune zone définie. Ajoutez les destinations et tarifs de livraison.
                   </p>
                 )}
               </div>
             </div>
 
-            <section className="space-y-3 rounded-xl border border-violet-200 bg-violet-50/40 p-4">
+            <section id="shop-payment" className="min-w-0 scroll-mt-44 space-y-3 rounded-xl border border-[#d7e7b6] bg-[#f0f6df]/40 p-4">
               <h3 className="text-sm font-semibold text-slate-900">Paiements automatiques Papi</h3>
               <p className="text-xs text-slate-600">Connectez votre propre application marchande Papi. Les commandes en ariary (minimum 300 Ar, montant entier) recevront un lien de paiement unique. Papi vérifiera les fonds, et AutoWorker confirmera la commande. Les opérateurs disponibles dépendent de votre compte Papi.</p>
-              <p className="text-xs text-slate-600"><a href="https://app.papi.mg/" target="_blank" rel="noreferrer" className="font-medium text-violet-700 underline">Ouvrir le tableau de bord Papi</a> — onglet Développeur.</p>
+              <p className="text-xs text-slate-600"><a href="https://app.papi.mg/" target="_blank" rel="noreferrer" className="font-medium text-[#374e16] underline">Ouvrir le tableau de bord Papi</a> — onglet Développeur.</p>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={papiEnabled} onChange={event => setPapiEnabled(event.target.checked)}/> Activer la vérification automatique pour les nouvelles commandes MGA</label>
               <p className="text-xs text-slate-500">{papiConfigured ? 'Clés enregistrées (non affichées). Laissez les champs vides pour les conserver.' : 'Aucune clé enregistrée.'}</p>
               <label className="block text-xs font-medium text-slate-700">Clé API marchande<input type="password" autoComplete="new-password" className={fieldClass} value={papiKey} onChange={event => setPapiKey(event.target.value)} maxLength={512}/></label>
               <label className="block text-xs font-medium text-slate-700">Secret de signature des notifications<input type="password" autoComplete="new-password" className={fieldClass} value={papiSecret} onChange={event => setPapiSecret(event.target.value)} placeholder="pwhsec_…" maxLength={71}/></label>
-              <button type="button" disabled={papiSaving} onClick={() => void savePapi()} className="rounded-xl bg-violet-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">{papiSaving ? 'Enregistrement…' : 'Enregistrer la connexion Papi'}</button>
+              <button type="button" disabled={papiSaving} onClick={() => void savePapi()} className="min-h-10 rounded-[35px] bg-[#171914] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{papiSaving ? 'Enregistrement…' : 'Enregistrer la connexion Papi'}</button>
               {papiNotice && <p role="status" className="text-xs text-slate-700">{papiNotice}</p>}
               <p className="text-xs text-slate-500">Les secrets sont chiffrés sur le serveur. Les paiements en EUR et les transferts hors lien Papi restent à vérifier séparément.</p>
             </section>
-            <section className="space-y-3 rounded-xl border border-slate-200 p-4">
+            <section className="space-y-3 rounded-xl border border-[#e4e6df] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-900">Moyens de paiement de la boutique</h3>
-                <button type="button" disabled={paymentMethods.length >= 20} onClick={() => setPaymentMethods(current => [...current, { id: crypto.randomUUID(), provider: 'mvola', account: '', beneficiary: '', currency: 'MGA', enabled: true, instructions: '' }])} className="inline-flex items-center gap-1 text-xs font-semibold text-violet-700 disabled:opacity-50"><Plus size={14}/> Ajouter un moyen</button>
+                <button type="button" disabled={paymentMethods.length >= 20} onClick={() => setPaymentMethods(current => [...current, { id: crypto.randomUUID(), provider: 'mvola', account: '', beneficiary: '', currency: 'MGA', enabled: true, instructions: '' }])} className="inline-flex items-center gap-1 text-xs font-semibold text-[#374e16] disabled:opacity-50"><Plus size={14}/> Ajouter un moyen</button>
               </div>
               <p className="text-xs text-slate-500">L'IA communique uniquement les comptes actifs correspondant à la devise de la commande. La vérification des fonds nécessite un prestataire connecté ; ajouter un compte ne connecte pas son API.</p>
               {paymentMethods.map(method => (
@@ -495,7 +506,7 @@ export function ShopSettingsPanel() {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-60"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[35px] bg-[#171914] px-4 sm:w-auto py-2.5 text-sm font-semibold text-white hover:bg-[#30362a] disabled:opacity-60"
             >
               <Save size={15} />
               {saving ? 'Enregistrement…' : 'Enregistrer les paramètres'}
@@ -503,8 +514,8 @@ export function ShopSettingsPanel() {
           </form>
         </section>
 
-        <div className="space-y-5">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="min-w-0 space-y-5">
+          <section id="shop-meta" className="min-w-0 scroll-mt-44 rounded-xl border border-[#e4e6df] bg-white p-4 sm:p-6">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-sky-50 text-sky-700">
                 <Link2 size={19} />
@@ -525,7 +536,7 @@ export function ShopSettingsPanel() {
             )}
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <section id="shop-team" className="min-w-0 scroll-mt-44 rounded-xl border border-[#e4e6df] bg-white p-4 sm:p-6">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
                 <Users size={19} />
@@ -538,7 +549,7 @@ export function ShopSettingsPanel() {
               </div>
             </div>
 
-            <form onSubmit={sendInvitation} className="mt-4 grid gap-2 sm:grid-cols-[1fr_150px_auto]">
+            <form onSubmit={sendInvitation} className="mt-5 grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
               <input
                 required
                 type="email"
@@ -560,36 +571,36 @@ export function ShopSettingsPanel() {
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-60"
+                className="min-h-11 rounded-[35px] bg-[#171914] px-4 py-2.5 sm:col-span-2 xl:col-span-1 2xl:col-span-2 text-sm font-semibold text-white hover:bg-[#30362a] disabled:opacity-60"
               >
                 Inviter
               </button>
             </form>
 
             {invitationUrl && (
-              <div className="mt-3 rounded-xl bg-violet-50 p-3">
+              <div className="mt-3 rounded-xl bg-[#f0f6df] p-3">
                 <input
                   readOnly
                   aria-label="Lien d’invitation collaborateur"
                   value={invitationUrl}
-                  className="w-full bg-transparent text-xs text-violet-800 outline-none"
+                  className="w-full bg-transparent text-xs text-[#30450f] outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => void copyInvitation()}
-                  className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-violet-800"
+                  className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#30450f]"
                 >
                   <Copy size={13} /> Copier
                 </button>
               </div>
             )}
 
-            <div className="mt-5 divide-y divide-slate-100">
+            <div className="mt-5 divide-y divide-[#eceee7]">
               {collaborators?.users.map((member) => (
-                <div key={member._id} className="flex items-center justify-between py-3">
+                <div key={member._id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-3">
                   <div>
                     <p className="text-sm font-medium text-slate-800">{member.name}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">{member.email}</p>
+                    <p className="mt-0.5 text-xs text-slate-500 [overflow-wrap:anywhere]">{member.email}</p>
                   </div>
                   <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
                     {member.role === 'preparateur' ? 'Préparateur' : 'Conseiller'}
@@ -599,10 +610,10 @@ export function ShopSettingsPanel() {
               {collaborators?.pendingInvitations.map((invite) => (
                 <div
                   key={invite._id}
-                  className="flex items-center justify-between py-3"
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-3"
                 >
                   <div>
-                    <p className="text-sm font-medium text-slate-800">{invite.email}</p>
+                    <p className="text-sm font-medium text-slate-800 [overflow-wrap:anywhere]">{invite.email}</p>
                     <p className="mt-0.5 text-xs text-amber-700">Invitation en attente</p>
                   </div>
                   <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700">
