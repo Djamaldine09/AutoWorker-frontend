@@ -571,8 +571,8 @@ function App() {
   const statCards = activeSection === 'orders' ? [
     { label: 'Commandes chargées', value: orders.length.toLocaleString('fr-FR'), detail: 'Toutes les commandes affichées', icon: ClipboardList },
     { label: 'À traiter', value: pendingOrders.toLocaleString('fr-FR'), detail: 'Commandes en attente', icon: PackageCheck },
-    { label: 'Total des commandes · EUR', value: formatMoney(totalRevenue.EUR, 'EUR'), detail: 'Hors annulations · non encaissé inclus', icon: CreditCard },
-    { label: 'Total des commandes · MGA', value: formatMoney(totalRevenue.MGA, 'MGA'), detail: 'Hors annulations · non encaissé inclus', icon: CreditCard },
+    { label: 'Total des commandes · EUR', value: formatMoney(totalRevenue.EUR, 'EUR'), detail: 'Hors annulations · paiements en attente inclus', icon: CreditCard },
+    { label: 'Total des commandes · MGA', value: formatMoney(totalRevenue.MGA, 'MGA'), detail: 'Hors annulations · paiements en attente inclus', icon: CreditCard },
   ] : activeSection === 'products' ? [
     { label: 'Références', value: products.length.toLocaleString('fr-FR'), detail: 'Produits chargés', icon: Boxes },
     { label: 'Disponibles', value: availableProducts.toLocaleString('fr-FR'), detail: 'Produits disponibles à la vente', icon: PackageCheck },
