@@ -632,10 +632,15 @@ function App() {
             <div className="min-w-0">
               <p className="flex items-center gap-2 text-xs font-medium text-slate-500"><span className="size-2 rounded-full bg-[#B5F000]" aria-hidden="true" /> Espace boutique <span aria-hidden="true">/</span> {navigation.find(item => item.id === activeSection)?.label}</p>
               <h1 className="mt-2 flex items-center gap-3 text-2xl font-semibold tracking-tight sm:text-3xl">
-                {activeSection === 'meta-imports' && (
-                  <img src={import.meta.env.BASE_URL + 'meta.svg'} alt="" width={40} height={27} className="h-7 w-auto shrink-0 object-contain" />
-                )}
-                <span>{section.title}</span>
+                {activeSection === 'meta-imports' ? (
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span>Publications</span>
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <img src={import.meta.env.BASE_URL + 'meta.svg'} alt="" width={40} height={27} className="h-7 w-auto shrink-0 object-contain" />
+                      <span className="font-semibold tracking-normal text-[#1c2b33]">Meta</span>
+                    </span>
+                  </span>
+                ) : <span>{section.title}</span>}
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{section.description}</p>
             </div>
