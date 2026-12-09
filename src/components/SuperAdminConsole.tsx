@@ -184,7 +184,7 @@ export function SuperAdminConsole({ name, email, onLogout }: { name: string; ema
       <div className="min-w-0 md:pl-[224px]">
         <header className="sticky top-0 z-20 border-b border-[#efedf2] bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
-            <div className="flex items-center gap-2 font-bold md:hidden"><BrandLogo className="size-8 rounded-lg" />AutoWorker</div>
+            <div className="flex items-center gap-2 font-bold md:hidden"><BrandLogo className="size-8" />AutoWorker</div>
             <form onSubmit={e=>{e.preventDefault(); if(tab!=='users'&&tab!=='subscriptions'&&tab!=='shops')setTab('shops');}} className="order-last flex min-w-0 basis-full items-center gap-2 rounded-xl bg-[#f5f3f8] px-3 py-2 sm:order-none sm:max-w-md sm:flex-1 sm:basis-auto">
               <Search size={17} className="shrink-0 text-slate-500"/>
               <input aria-label="Rechercher" value={search} onChange={e=>{setSearch(e.target.value);if(tab!=='users'&&tab!=='subscriptions'&&tab!=='shops')setTab('shops');}} placeholder="Rechercher une boutique ou un utilisateur" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/>
