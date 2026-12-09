@@ -293,7 +293,7 @@ export function ShopSettingsPanel() {
                                   country: place.country,
                                   region: place.region ?? '',
                                   city: place.city ?? '',
-                                  postalCode: place.postalCode ?? '',
+                                  postalCode: '',
                                 }
                               : item,
                           ),
@@ -342,7 +342,7 @@ export function ShopSettingsPanel() {
                     />
                     <input
                       value={zone.postalCode ?? ''}
-                      placeholder="Code postal (facultatif)"
+                      placeholder="Code postal (restriction facultative)"
                       onChange={(event) => setZones((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, postalCode: event.target.value } : item))}
                       className={fieldClass}
                     />
