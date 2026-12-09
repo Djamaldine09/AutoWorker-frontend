@@ -182,7 +182,7 @@ export function BillingPanel() {
                   {plan.interval ?? 'cycle'}
                 </span>
               </div>
-              <p className="mt-5 break-words text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">
+              <p className="mt-5 mb-4 break-words text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">
                 {formatPrice(plan)}
               </p>
               {plan.description && (
