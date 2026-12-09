@@ -647,7 +647,17 @@ function App() {
             <>
               {statCards.length > 0 && (
                 <section aria-label="Indicateurs de la rubrique" className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
-                  {statCards.map(({label, value, detail, icon:Icon}) => (
+                  {statCards.map(({label, value, detail, icon:Icon}, index) => activeSection === 'orders' ? (
+                    <article key={label} className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-[#21152f] ${['from-[#fff4be] to-[#fff8dd]', 'from-[#d9f2ff] to-[#e9f7ff]', 'from-[#edddfa] to-[#f7edfd]', 'from-[#e0f3e9] to-[#effaf4]'][index]}`}>
+                      <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-16 size-40 rounded-full border-[18px] border-white/30" />
+                      <div className="relative flex items-center gap-2 text-sm font-semibold">
+                        <Icon size={17} className="shrink-0" aria-hidden="true" />
+                        <span className="min-w-0">{label}</span>
+                      </div>
+                      <p className="relative mt-4 text-2xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-3xl">{loading ? '—' : value}</p>
+                      <p className="relative mt-1 text-xs leading-5 text-slate-600">{detail}</p>
+                    </article>
+                  ) : (
                     <article key={label} className="min-w-0 rounded-xl border border-[#e4e6df] bg-white p-3.5 sm:p-4">
                       <div className="flex items-start justify-between gap-2">
                         <p className="min-w-0 text-xs font-medium leading-5 text-slate-600">{label}</p>
