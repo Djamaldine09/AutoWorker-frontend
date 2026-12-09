@@ -288,6 +288,25 @@ function App() {
   // Recharge le catalogue quand il est affiché afin que les produits créés
   // automatiquement depuis Facebook/Instagram apparaissent sans rechargement manuel.
   useEffect(() => {
+    if (!user || activeSection !== 'orders') return;
+    let cancelled = false;
+    let running = false;
+    const refreshOrders = async () => {
+      if (cancelled || running) return;
+      running = true;
+      try {
+        const latest = await fetchOrders();
+        if (!cancelled) setOrders(latest);
+      } catch {
+        // Preserve the visible orders if the network is temporarily unavailable.
+      } finally { running = false; }
+    };
+    void refreshOrders();
+    const timer = window.setInterval(() => void refreshOrders(), 5000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [activeSection, user]);
+
+  useEffect(() => {
     if (!user || !canReadProducts || activeSection !== 'products') return;
 
     let cancelled = false;
