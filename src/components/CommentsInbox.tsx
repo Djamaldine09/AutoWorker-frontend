@@ -15,7 +15,7 @@ export function CommentsInbox({ comments }: CommentsInboxProps) {
 
   const filtered = useMemo(() => comments.filter((comment) => {
     const matchesQuery = [comment.message, comment.commenterName, comment.postId ?? '']
-      .some((value) => value.toLocaleLowerCase('fr-FR').includes(query.toLocaleLowerCase('fr-FR')));
+      .some((value) => (value ?? '').toLocaleLowerCase('fr-FR').includes(query.trim().toLocaleLowerCase('fr-FR')));
     return matchesQuery && (platform === 'all' || comment.platform === platform) &&
       (status === 'all' || comment.status === status);
   }), [comments, platform, query, status]);
