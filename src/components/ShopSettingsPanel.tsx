@@ -18,7 +18,7 @@ import {
   suggestDeliveryPlaces,
   updateShopSettings,
 } from '../services/api';
-import type { Collaborators, DeliveryPlaceSuggestion, ShopSettings } from '../services/api';
+import type { Collaborators, DeliveryPlaceSuggestion, ShopSettings, ShopPaymentMethod, PaymentProvider } from '../services/api';
 import { FacebookPageConnect } from './FacebookPageConnect';
 import { MetaPublicationImportsPanel } from './MetaPublicationImportsPanel';
 
@@ -30,6 +30,9 @@ function getErrorMessage(error: unknown): string {
   }
   return error instanceof Error ? error.message : 'Une erreur est survenue.';
 }
+
+const paymentProviders: Record<PaymentProvider, string> = { mvola: 'MVola', orange_money: 'Orange Money', airtel_money: 'Airtel Money', papi: 'Papi', stripe: 'Stripe', paypal: 'PayPal', bank_transfer: 'Virement bancaire', other: 'Autre' };
+const localPaymentProviders: PaymentProvider[] = ['mvola', 'orange_money', 'airtel_money', 'papi'];
 
 const fieldClass =
   'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100';
@@ -121,6 +124,8 @@ export function ShopSettingsPanel() {
   const [collaborators, setCollaborators] = useState<Collaborators | null>(null);
   const [name, setName] = useState('');
   const [paymentInstructions, setPaymentInstructions] = useState('');
+  const [paymentMethods, setPaymentMethods] = useState<ShopPaymentMethod[]>([]);
+  const editPayment = (id: string, patch: Partial<ShopPaymentMethod>) => setPaymentMethods(current => current.map(method => method.id === id ? { ...method, ...patch } : method));
   const [zones, setZones] = useState<Array<{ name: string; fee: number; currency?: 'EUR' | 'MGA'; countryCode?: string | null; country?: string | null; region?: string | null; city?: string | null; postalCode?: string | null; postalRestriction?: boolean }>>([]);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<'preparateur' | 'conseiller'>(
@@ -142,6 +147,7 @@ export function ShopSettingsPanel() {
       setSettings(nextSettings);
       setName(nextSettings.name);
       setPaymentInstructions(nextSettings.paymentInstructions);
+      setPaymentMethods(nextSettings.paymentMethods ?? []);
       setZones(nextSettings.deliveryZones);
       setCollaborators(nextCollaborators);
     } catch (loadError) {
@@ -164,6 +170,7 @@ export function ShopSettingsPanel() {
       const updated = await updateShopSettings({
         name,
         paymentInstructions,
+        paymentMethods,
         deliveryZones: zones,
       });
       setSettings(updated);
@@ -404,9 +411,41 @@ export function ShopSettingsPanel() {
               </div>
             </div>
 
+            <section className="space-y-3 rounded-xl border border-slate-200 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-slate-900">Moyens de paiement de la boutique</h3>
+                <button type="button" disabled={paymentMethods.length >= 20} onClick={() => setPaymentMethods(current => [...current, { id: crypto.randomUUID(), provider: 'mvola', account: '', beneficiary: '', currency: 'MGA', enabled: true, instructions: '' }])} className="inline-flex items-center gap-1 text-xs font-semibold text-violet-700 disabled:opacity-50"><Plus size={14}/> Ajouter un moyen</button>
+              </div>
+              <p className="text-xs text-slate-500">L'IA communique uniquement les comptes actifs correspondant à la devise de la commande. La vérification des fonds nécessite un prestataire connecté ; ajouter un compte ne connecte pas son API.</p>
+              {paymentMethods.map(method => (
+                <div key={method.id} className="grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-2">
+                  <label className="text-xs font-medium text-slate-700">Prestataire
+                    <select className={fieldClass} value={method.provider} onChange={event => { const provider = event.target.value as PaymentProvider; editPayment(method.id, { provider, currency: localPaymentProviders.includes(provider) ? 'MGA' : method.currency }); }}>
+                      {Object.entries(paymentProviders).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </label>
+                  <label className="text-xs font-medium text-slate-700">Devise
+                    <select className={fieldClass} value={method.currency} disabled={localPaymentProviders.includes(method.provider)} onChange={event => editPayment(method.id, { currency: event.target.value as 'MGA' | 'EUR' })}><option value="MGA">Ariary (MGA)</option><option value="EUR">Euro (EUR)</option></select>
+                  </label>
+                  <label className="text-xs font-medium text-slate-700">Numéro, compte ou lien de paiement
+                    <input className={fieldClass} required maxLength={200} value={method.account} onChange={event => editPayment(method.id, { account: event.target.value })} placeholder="Identifiant à communiquer au client"/>
+                  </label>
+                  <label className="text-xs font-medium text-slate-700">Bénéficiaire
+                    <input className={fieldClass} required maxLength={150} value={method.beneficiary} onChange={event => editPayment(method.id, { beneficiary: event.target.value })} placeholder="Nom du titulaire"/>
+                  </label>
+                  <label className="text-xs font-medium text-slate-700 sm:col-span-2">Instructions complémentaires
+                    <textarea className={fieldClass} rows={2} maxLength={500} value={method.instructions} onChange={event => editPayment(method.id, { instructions: event.target.value })}/>
+                  </label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={method.enabled} onChange={event => editPayment(method.id, { enabled: event.target.checked })}/> Actif</label>
+                  <button type="button" onClick={() => setPaymentMethods(current => current.filter(item => item.id !== method.id))} className="justify-self-end text-xs font-medium text-rose-700">Supprimer</button>
+                </div>
+              ))}
+              {!paymentMethods.length && <p className="text-xs text-slate-500">Aucun moyen structuré. Les anciennes instructions restent utilisées.</p>}
+              <p className="text-xs text-slate-500">Ne saisissez jamais de code PIN, mot de passe, numéro complet de carte ou clé API dans ces champs publics.</p>
+            </section>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-slate-700">
-                Instructions de paiement
+                Instructions de paiement (ancien format, si aucun moyen configuré)
               </span>
               <textarea
                 rows={4}
