@@ -1,4 +1,3 @@
-import { BrandLogo } from './BrandLogo';
 import { AlertCircle, ArrowRight, LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -24,7 +23,7 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
         <div className="absolute -left-40 -top-32 size-[520px] rounded-full bg-violet-600/30 blur-3xl" />
         <div className="absolute -bottom-48 right-0 size-[460px] rounded-full bg-indigo-500/20 blur-3xl" />
         <div className="relative flex items-center gap-3">
-          <BrandLogo transparent className="h-9 w-[70px]" />
+          <img src={import.meta.env.BASE_URL + 'autoworker-login-logo.svg'} alt="" width={192} height={192} className="size-48 shrink-0 object-contain" />
           <span className="text-lg font-bold tracking-tight">AutoWorker</span>
         </div>
         <div className="relative max-w-xl">
@@ -49,7 +48,7 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
       <section className="flex items-center justify-center bg-[#f7f8fc] px-5 py-12">
         <div className="w-full max-w-md">
           <div className="mb-9 lg:hidden">
-            <BrandLogo transparent className="h-10 w-[78px]" />
+            <img src={import.meta.env.BASE_URL + 'autoworker-login-logo.svg'} alt="" width={192} height={192} className="size-48 max-w-full object-contain" />
             <p className="mt-3 font-bold text-slate-900">AutoWorker</p>
           </div>
           <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-200/40 sm:p-9">
