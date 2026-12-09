@@ -1,3 +1,4 @@
+import { BrandLogo } from './components/BrandLogo';
 import axios from 'axios';
 import {
   AlertCircle,
@@ -579,8 +580,8 @@ function App() {
     <div className="min-h-screen w-full bg-white text-[#21152f]">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[224px] flex-col overflow-y-auto overscroll-contain border-r border-[#efedf2] bg-white p-4 md:flex">
         <div className="mb-8 flex items-center gap-3 px-2 py-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#21152f] text-white"><Sparkles size={20}/></span>
-          <div className="min-w-0"><p className="font-bold tracking-tight">Standardiste</p><p className="text-[11px] text-slate-500">Espace boutique</p></div>
+          <BrandLogo />
+          <div className="min-w-0"><p className="font-bold tracking-tight">AutoWorker</p><p className="text-[11px] text-slate-500">Espace boutique</p></div>
         </div>
         <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Gestion</p>
         <nav aria-label="Navigation principale" className="space-y-1">
@@ -597,7 +598,7 @@ function App() {
       <div className="min-w-0 md:pl-[224px]">
         <header className="sticky top-0 z-20 border-b border-[#efedf2] bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
-            <span className="font-bold md:hidden">Standardiste</span>
+            <div className="flex items-center gap-2 font-bold md:hidden"><BrandLogo className="size-8 rounded-lg" />AutoWorker</div>
             <div className="relative order-last min-w-0 basis-full sm:order-none sm:max-w-md sm:flex-1 sm:basis-auto">
               <form onSubmit={event=>{event.preventDefault();if(searchResults[0])navigate(searchResults[0].id);}} className="flex min-w-0 items-center gap-2 rounded-xl bg-[#f5f3f8] px-3 py-2">
                 <Search size={17} className="shrink-0 text-slate-500"/>
