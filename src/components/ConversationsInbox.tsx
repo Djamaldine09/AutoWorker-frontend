@@ -40,7 +40,7 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
     filteredConversations[0];
 
   return (
-    <section className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl border border-[#e4e6df] bg-white lg:h-[min(760px,calc(100dvh-190px))] lg:min-h-[540px] lg:grid-cols-[minmax(230px,34%)_minmax(0,1fr)]">
+    <section className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl border border-[#e4e6df] bg-white lg:h-[min(760px,calc(100dvh_-_190px))] lg:min-h-[540px] lg:grid-cols-[minmax(230px,34%)_minmax(0,1fr)]">
       <div className="flex min-h-0 min-w-0 flex-col border-b border-[#e4e6df] lg:border-b-0 lg:border-r">
         <div className="shrink-0 border-b border-[#eceee7] p-4">
           <h2 className="font-semibold text-slate-900">Conversations</h2>
@@ -147,7 +147,7 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
                 )}
               </div>
             </header>
-            <div className="min-h-0 flex-1 min-w-0 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-6">
+            <div className="min-h-0 max-h-[65dvh] flex-1 min-w-0 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-6 lg:max-h-none">
               {selectedConversation.messages.length === 0 ? (
                 <p className="py-10 text-center text-sm text-slate-500">
                   Aucun message dans cette conversation.
