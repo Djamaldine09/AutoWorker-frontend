@@ -58,6 +58,9 @@ export interface Order {
   paymentVerifiedAt?: string;
   paymentVerifiedBy?: 'provider' | 'merchant';
   paymentProofHash?: string;
+  papiOrderReference?: string;
+  papiLinkStatus?: string;
+  papiNotificationSentAt?: string;
   createdAt: string;
 }
 
