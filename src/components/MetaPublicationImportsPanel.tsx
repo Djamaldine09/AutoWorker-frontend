@@ -74,9 +74,11 @@ export function MetaPublicationImportsPanel() {
             <article key={item._id} className="py-4 first:pt-0 last:pb-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-violet-700">
-                    {item.platform === 'facebook' ? 'Facebook' : 'Instagram'}
-                  </span>
+                  <img
+                    src={import.meta.env.BASE_URL + (item.platform === 'facebook' ? 'facebook-wordmark.svg' : 'instagram-wordmark.svg')}
+                    alt={item.platform === 'facebook' ? 'Facebook' : 'Instagram'}
+                    className="h-6 w-[88px] shrink-0 object-contain object-left"
+                  />
                   <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${statusClass(item.status)}`}>
                     {statusLabel(item.status)}
                   </span>
