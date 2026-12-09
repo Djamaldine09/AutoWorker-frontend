@@ -22,6 +22,7 @@ import { ConversationsInbox } from './components/ConversationsInbox';
 import { CommentsInbox } from './components/CommentsInbox';
 import { InvitationAcceptance } from './components/InvitationAcceptance';
 import { LoginScreen } from './components/LoginScreen';
+import { LandingPage } from './components/LandingPage';
 import { MetaPublicationImportsPanel } from './components/MetaPublicationImportsPanel';
 import { OrdersTable } from './components/OrdersTable';
 import { ProductsTable } from './components/ProductsTable';
@@ -37,6 +38,7 @@ import {
   fetchConversations,
   fetchComments,
   fetchCurrentUser,
+  hasAccessToken,
   fetchOrders,
   formatMoney,
   fetchProducts,
@@ -192,8 +194,13 @@ function App() {
   );
   const isInvitationPage = window.location.pathname === '/accept-invitation';
   const isRegisterPage = window.location.pathname === '/register';
+  const isLandingPage = window.location.pathname === '/' && !new URLSearchParams(window.location.search).has('instagram_oauth');
 
   useEffect(() => {
+    if (!hasAccessToken()) {
+      setAuthLoading(false);
+      return;
+    }
     let active = true;
     fetchCurrentUser()
       .then((currentUser) => {
@@ -336,6 +343,7 @@ function App() {
     try {
       const result = await loginRequest(email, password);
       saveAccessToken(result.accessToken);
+      if (window.location.pathname === '/login') window.history.replaceState({}, '', '/');
       setUser(result.user);
       setActiveSection(result.user.role === 'super_admin' ? 'admin' : 'orders');
     } catch (authError) {
@@ -394,6 +402,7 @@ function App() {
 
   const handleLogout = () => {
     clearAccessToken();
+    window.history.replaceState({}, '', '/');
     setUser(null);
     setOrders([]);
     setProducts([]);
@@ -542,6 +551,10 @@ function App() {
         loading={registerLoading}
       />
     );
+  }
+
+  if (!user && isLandingPage) {
+    return <LandingPage />;
   }
 
   if (!user) {
