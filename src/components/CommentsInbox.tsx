@@ -1,4 +1,4 @@
-import { Bot, MessageCircle, Search } from 'lucide-react';
+import { Bot, Clock, MessageCircle, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { SocialComment } from '../services/api';
 
@@ -25,10 +25,24 @@ export function CommentsInbox({ comments }: CommentsInboxProps) {
 
   return (
     <section className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[#e4e6df] bg-white p-4"><p className="text-sm text-slate-500">Tous les commentaires</p><p className="mt-1 text-2xl font-bold text-slate-900">{comments.length}</p></div>
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4"><p className="text-sm text-amber-700">À traiter</p><p className="mt-1 text-2xl font-bold text-amber-900">{pending}</p></div>
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4"><p className="text-sm text-emerald-700">Réponses IA publiées</p><p className="mt-1 text-2xl font-bold text-emerald-900">{responded}</p></div>
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
+        {[
+          { label: 'Tous les commentaires', value: comments.length, detail: 'Commentaires reçus', icon: MessageCircle, tone: 'from-[#d9f2ff] to-[#e9f7ff]', iconStyle: 'bg-white/70 text-blue-800' },
+          { label: 'À traiter', value: pending, detail: 'En attente ou en échec', icon: Clock, tone: 'from-[#fff4be] to-[#fff8dd]', iconStyle: 'bg-white/70 text-amber-800' },
+          { label: 'Réponses IA publiées', value: responded, detail: 'Commentaires traités par l’IA', icon: Bot, tone: 'from-[#e0f3e9] to-[#effaf4]', iconStyle: 'bg-white/70 text-emerald-800' },
+        ].map(({ label, value, detail, icon: Icon, tone, iconStyle }) => (
+          <article key={label} className={`relative min-w-0 overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-[#21152f] sm:p-5 ${tone}`}>
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-16 size-40 rounded-full border-[18px] border-white/35" />
+            <div className="relative flex items-center justify-between gap-2">
+              <h3 className="min-w-0 text-sm font-semibold leading-5">{label}</h3>
+              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${iconStyle}`}>
+                <Icon size={20} aria-hidden="true" />
+              </span>
+            </div>
+            <p className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere]">{value.toLocaleString('fr-FR')}</p>
+            <p className="relative mt-1 text-xs leading-5 text-slate-600">{detail}</p>
+          </article>
+        ))}
       </div>
 
       <div className="grid min-w-0 gap-3 rounded-xl border border-[#e4e6df] bg-white p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_180px]">
