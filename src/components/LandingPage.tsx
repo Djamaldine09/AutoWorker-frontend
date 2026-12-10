@@ -163,7 +163,7 @@ export function LandingPage() {
                   <span className="awlp-order-art-sparkle"><Sparkles size={20} /></span>
                 </div>
                 <div className="awlp-order-art-message" aria-hidden="true">
-                  <span className="awlp-order-art-icon"><MessageCircle size={15} /></span>
+                  <span className="awlp-order-art-icon"><img src={asset('messenger.svg')} alt="" width={20} height={20} /></span>
                   <div><small>MESSENGER</small><strong>Message reçu</strong></div>
                 </div>
                 <div className="awlp-order-art-payment" aria-hidden="true"><CreditCard size={15} /> Paiements</div>
