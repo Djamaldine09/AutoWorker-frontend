@@ -18,6 +18,7 @@ export function ProcessLottie() {
     };
     const onMotionChange = () => {
       if (motion.matches) showStill();
+      else animation?.play();
     };
     const load = async () => {
       if (started || disposed) return;
@@ -28,7 +29,7 @@ export function ProcessLottie() {
         animation = lottie.loadAnimation({
           container: element,
           renderer: 'svg',
-          loop: false,
+          loop: true,
           autoplay: false,
           path: import.meta.env.BASE_URL + 'Frame%201.json',
           rendererSettings: { preserveAspectRatio: 'xMidYMid meet' },
