@@ -1,3 +1,4 @@
+import { AssistantSettings } from './components/AssistantSettings';
 import { ClientsCrm } from './components/ClientsCrm';
 import { ShopDashboard } from './components/ShopDashboard';
 import { AnimatedNumber } from './components/AnimatedNumber';
@@ -18,6 +19,7 @@ import {
   Shield,
   Sparkles,
   LayoutDashboard,
+  Bot,
   Users,
   PanelLeftClose,
   PanelLeftOpen,
@@ -72,6 +74,7 @@ import type {
 type Section =
   | 'dashboard'
   | 'clients'
+  | 'assistant'
   | 'orders'
   | 'products'
   | 'conversations'
@@ -94,12 +97,14 @@ const ownerNavigation: NavigationItem[] = [
   { id: 'products', label: 'Catalogue et stock', icon: Boxes },
   { id: 'conversations', label: 'Conversations', icon: MessageSquareText },
   { id: 'comments', label: 'Commentaires', icon: MessageCircle },
+  { id: 'assistant', label: 'Assistant IA', icon: Bot },
   { id: 'settings', label: 'Paramètres boutique', icon: Settings2 },
   { id: 'billing', label: 'Abonnement', icon: CreditCard },
   { id: 'meta-imports', label: 'Publications Meta', icon: Sparkles },
 ];
 
 const sectionContent: Record<Section, { title: string; description: string }> = {
+  assistant: { title: 'Assistant IA', description: 'Personnalisez le nom, le ton, la langue et les règles commerciales de votre assistant.' },
   clients: { title: 'Clients CRM', description: 'Retrouvez vos contacts, leurs achats et votre suivi commercial.' },
   dashboard: { title: 'Vue d’ensemble', description: 'Suivez vos ventes, vos revenus et l’activité de votre assistant.' },
   orders: {
@@ -693,6 +698,8 @@ function App() {
             <ShopDashboard onOrders={() => navigate('orders')} onConversations={() => navigate('conversations')} />
           ) : activeSection === 'clients' && user.role === 'shop_owner' ? (
             <ClientsCrm />
+          ) : activeSection === 'assistant' && user.role === 'shop_owner' ? (
+            <AssistantSettings />
           ) : activeSection === 'settings' ? (
             <ShopSettingsPanel />
           ) : activeSection === 'billing' ? (
