@@ -1,3 +1,4 @@
+import { AnimatedNumber } from './AnimatedNumber';
 import { Bot, CheckCircle2, MessageCircle, PauseCircle, PlayCircle, UserRound } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Conversation, ConversationStatus } from '../services/api';
@@ -45,7 +46,7 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
         <div className="shrink-0 border-b border-[#eceee7] p-4">
           <h2 className="font-semibold text-slate-900">Conversations</h2>
           <p className="mt-1 text-sm text-slate-500">
-            {conversations.length} historique{conversations.length > 1 ? 's' : ''} enregistré{conversations.length > 1 ? 's' : ''}
+            <AnimatedNumber value={conversations.length} /> historique{conversations.length > 1 ? 's' : ''} enregistré{conversations.length > 1 ? 's' : ''}
           </p>
           <input
             type="search"
