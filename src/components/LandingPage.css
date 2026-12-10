@@ -270,7 +270,7 @@
 }
 
 /* Original Figma Lottie artwork, preserving its exported aspect ratio. */
-.awlp-process-lottie { width: min(100%, 620px); margin: -8px auto 30px; }
+.awlp-process-lottie { width: min(100%, 930px); margin: -8px auto 30px; }
 .awlp-process-lottie-stage { width: 100%; aspect-ratio: 2720 / 2608; }
 .awlp-process-lottie-stage > svg { display: block; width: 100%; height: 100%; }
 @media (max-width: 600px) {
