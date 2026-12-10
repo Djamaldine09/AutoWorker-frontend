@@ -109,7 +109,14 @@
 .awlp-demo-caption { color: #72796d; text-align: center; margin: 14px auto 0; font-size: .72rem; }
 .awlp-integrations { text-align: center; margin: 40px auto 0; }
 .awlp-integrations p { font-size: .85rem; font-weight: 600; color: #656c60; margin-bottom: 20px; }
-.awlp-integrations > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px 45px; }
+.awlp-logo-marquee { width: 100%; max-width: 720px; margin: 0 auto; overflow: hidden; mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent); }
+.awlp-logo-track { display: flex; width: max-content; animation: awlp-logo-scroll 26s linear infinite; will-change: transform; }
+.awlp-logo-group, .awlp-logo-set { display: flex; flex: 0 0 auto; align-items: center; }
+.awlp-logo-set { gap: 48px; padding-right: 48px; }
+.awlp-logo-track.awlp-logo-paused { animation-play-state: paused; }
+.awlp-logo-pause { display: block; margin: 12px auto 0; padding: 4px 8px; color: #60665b; background: transparent; border: 0; font-size: .72rem; }
+.awlp-logo-pause:focus-visible { outline: 2px solid #56721b; outline-offset: 3px; }
+@keyframes awlp-logo-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .awlp-meta { display: inline-flex; align-items: center; gap: 5px; color: #1c2b33; font-size: 1.75rem; line-height: 1; }
 .awlp-meta img { width: 36px; height: auto; }
 .awlp-social-wordmark { width: 118px; height: 33px; object-fit: contain; }
@@ -197,7 +204,8 @@
   .awlp-phone-screen { min-height: 440px; }
   .awlp-float { padding: 20px; }
   .awlp-integrations { margin-top: 30px; }
-  .awlp-integrations > div { gap: 16px 20px; }
+  .awlp-logo-set { gap: 32px; padding-right: 32px; }
+  .awlp-logo-track { animation-duration: 22s; }
   .awlp-social-wordmark { width: 88px; height: 27px; }
   .awlp-meta { font-size: 1.4rem; }
   .awlp-meta img { width: 28px; }
@@ -217,5 +225,10 @@
 @media (prefers-reduced-motion: reduce) {
   .awlp *, .awlp *::before, .awlp *::after { animation: none !important; transition: none !important; }
   .awlp-reveal-ready:not(.awlp-revealed) { opacity: 1; transform: none; }
+  .awlp-logo-marquee { mask-image: none; }
+  .awlp-logo-track { width: 100%; justify-content: center; }
+  .awlp-logo-group:not(:first-child), .awlp-logo-set:not(:first-child), .awlp-logo-pause { display: none; }
+  .awlp-logo-group { flex: 0 1 auto; }
+  .awlp-logo-set { flex: 0 1 auto; flex-wrap: wrap; justify-content: center; gap: 16px 20px; padding-right: 0; }
   .awlp-phone-wrap:hover .awlp-phone, .awlp-feature:hover, .awlp-button:hover { transform: none; }
 }
