@@ -64,7 +64,7 @@ function StatusIndicator({ configured }: { configured: boolean }) {
   );
 }
 
-export function SuperAdminConsole({ name, email, onLogout }: { name: string; email: string; onLogout: () => void }) {
+export function SuperAdminConsole({ name, onLogout }: { name: string; email: string; onLogout: () => void }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [users, setUsers] = useState<Array<{id:string; name:string; email:string; role:string; active:boolean}>>([]);
   const [activity, setActivity] = useState<{shops:Array<{_id:string;total:number}>;users:Array<{_id:string;total:number}>}>({shops:[],users:[]});
@@ -179,11 +179,7 @@ export function SuperAdminConsole({ name, email, onLogout }: { name: string; ema
           {navigation.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>openTab(id)} aria-current={tab===id?'page':undefined} aria-label={label} title={sidebarCollapsed ? label : undefined} className={`flex w-full items-center rounded-xl py-3 text-left text-sm font-semibold transition ${sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} ${tab===id?'bg-[#21152f] text-white':'text-slate-600 hover:bg-[#f5f3f8]'}`}><Icon size={19} className="shrink-0" aria-hidden="true"/><span className={sidebarCollapsed ? 'sr-only' : 'min-w-0'}>{label}</span></button>)}
         </nav>
         <div className="mt-auto border-t border-[#efedf2] pt-4">
-          {sidebarCollapsed ? <span className="mx-auto grid size-10 place-items-center rounded-full bg-[#e8f5bd] text-xs font-bold" title={name}>{initials || 'A'}</span> : <>
-          <p className="px-2 text-xs font-semibold text-slate-700 [overflow-wrap:anywhere]">{name}</p>
-          <p className="mt-1 px-2 text-[11px] text-slate-500 [overflow-wrap:anywhere]">{email}</p>
-          </>}
-          <button type="button" onClick={onLogout} aria-label="Se déconnecter" title="Se déconnecter" className={`mt-3 flex w-full items-center rounded-xl py-2 text-sm text-slate-600 hover:bg-rose-50 ${sidebarCollapsed ? 'justify-center' : 'gap-2 px-2'}`}><LogOut size={16} aria-hidden="true"/><span className={sidebarCollapsed ? 'sr-only' : ''}>Se déconnecter</span></button>
+          <button type="button" onClick={onLogout} aria-label="Se déconnecter" title="Se déconnecter" className={`flex w-full items-center rounded-xl py-2 text-sm text-slate-600 hover:bg-rose-50 ${sidebarCollapsed ? 'justify-center' : 'gap-2 px-2'}`}><LogOut size={16} aria-hidden="true"/><span className={sidebarCollapsed ? 'sr-only' : ''}>Se déconnecter</span></button>
         </div>
       </aside>
       <div className={`min-w-0 motion-safe:transition-[padding-left] motion-safe:duration-200 ${sidebarCollapsed ? 'md:pl-[76px]' : 'md:pl-[224px]'}`}>
