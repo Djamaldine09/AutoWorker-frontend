@@ -1,3 +1,4 @@
+import { AnimatedNumber } from './AnimatedNumber';
 import { Bot, Clock, MessageCircle, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { SocialComment } from '../services/api';
@@ -39,7 +40,7 @@ export function CommentsInbox({ comments }: CommentsInboxProps) {
                 <Icon size={20} aria-hidden="true" />
               </span>
             </div>
-            <p className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere]">{value.toLocaleString('fr-FR')}</p>
+            <p className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere]">{<AnimatedNumber value={value} />}</p>
             <p className="relative mt-1 text-xs leading-5 text-slate-600">{detail}</p>
           </article>
         ))}
