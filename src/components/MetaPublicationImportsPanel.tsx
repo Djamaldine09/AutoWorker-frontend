@@ -1,3 +1,4 @@
+import { AnimatedNumber } from './AnimatedNumber';
 import { useCallback, useEffect, useState } from 'react';
 import { Clock, ExternalLink, PackageCheck, ScanSearch } from 'lucide-react';
 import { fetchMetaPublicationImports } from '../services/api';
@@ -73,7 +74,7 @@ export function MetaPublicationImportsPanel() {
                 <Icon size={20} aria-hidden="true" />
               </span>
             </div>
-            <p className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere]">{loading ? '—' : value.toLocaleString('fr-FR')}</p>
+            <p className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere]">{loading ? '—' : <AnimatedNumber value={value} />}</p>
             <p className="relative mt-1 text-xs leading-5 text-slate-600">{detail}</p>
           </article>
         ))}
