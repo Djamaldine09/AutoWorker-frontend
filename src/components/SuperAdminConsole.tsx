@@ -20,6 +20,8 @@ import {
   ShieldAlert,
   Store,
   Webhook,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -63,6 +65,7 @@ function StatusIndicator({ configured }: { configured: boolean }) {
 }
 
 export function SuperAdminConsole({ name, email, onLogout }: { name: string; email: string; onLogout: () => void }) {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [users, setUsers] = useState<Array<{id:string; name:string; email:string; role:string; active:boolean}>>([]);
   const [activity, setActivity] = useState<{shops:Array<{_id:string;total:number}>;users:Array<{_id:string;total:number}>}>({shops:[],users:[]});
   const [tab, setTab] = useState('overview');
@@ -167,24 +170,27 @@ export function SuperAdminConsole({ name, email, onLogout }: { name: string; ema
   const initials = name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
   return (
     <div className="min-h-screen w-full bg-white text-[#21152f]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[224px] flex-col border-r border-[#efedf2] bg-white p-4 md:flex">
-        <div className="mb-8 flex items-center gap-3 px-2 py-3">
+      <aside id="desktop-sidebar" className={`fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-[#efedf2] bg-white md:flex motion-safe:transition-[width] motion-safe:duration-200 ${sidebarCollapsed ? 'w-[76px] p-3' : 'w-[224px] p-4'}`}>
+        <div className={`mb-8 flex items-center gap-3 py-3 ${sidebarCollapsed ? 'justify-center' : 'px-2'}`}>
           <BrandLogo />
-          <div className="min-w-0"><p className="font-bold tracking-tight">AutoWorker</p><p className="text-[11px] text-slate-500">Administration SaaS</p></div>
+          {!sidebarCollapsed && <div className="min-w-0"><p className="font-bold tracking-tight">AutoWorker</p><p className="text-[11px] text-slate-500">Administration SaaS</p></div>}
         </div>
         <nav aria-label="Administration" className="space-y-1">
-          {navigation.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>openTab(id)} aria-current={tab===id?'page':undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${tab===id?'bg-[#21152f] text-white':'text-slate-600 hover:bg-[#f5f3f8]'}`}><Icon size={17} className="shrink-0"/>{label}</button>)}
+          {navigation.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>openTab(id)} aria-current={tab===id?'page':undefined} aria-label={label} title={sidebarCollapsed ? label : undefined} className={`flex w-full items-center rounded-xl py-3 text-left text-sm font-semibold transition ${sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} ${tab===id?'bg-[#21152f] text-white':'text-slate-600 hover:bg-[#f5f3f8]'}`}><Icon size={19} className="shrink-0" aria-hidden="true"/><span className={sidebarCollapsed ? 'sr-only' : 'min-w-0'}>{label}</span></button>)}
         </nav>
         <div className="mt-auto border-t border-[#efedf2] pt-4">
+          {sidebarCollapsed ? <span className="mx-auto grid size-10 place-items-center rounded-full bg-[#e8f5bd] text-xs font-bold" title={name}>{initials || 'A'}</span> : <>
           <p className="px-2 text-xs font-semibold text-slate-700 [overflow-wrap:anywhere]">{name}</p>
           <p className="mt-1 px-2 text-[11px] text-slate-500 [overflow-wrap:anywhere]">{email}</p>
-          <button type="button" onClick={onLogout} className="mt-3 flex w-full items-center gap-2 rounded-xl px-2 py-2 text-sm text-slate-600 hover:bg-rose-50"><LogOut size={16}/> Se déconnecter</button>
+          </>}
+          <button type="button" onClick={onLogout} aria-label="Se déconnecter" title="Se déconnecter" className={`mt-3 flex w-full items-center rounded-xl py-2 text-sm text-slate-600 hover:bg-rose-50 ${sidebarCollapsed ? 'justify-center' : 'gap-2 px-2'}`}><LogOut size={16} aria-hidden="true"/><span className={sidebarCollapsed ? 'sr-only' : ''}>Se déconnecter</span></button>
         </div>
       </aside>
-      <div className="min-w-0 md:pl-[224px]">
+      <div className={`min-w-0 motion-safe:transition-[padding-left] motion-safe:duration-200 ${sidebarCollapsed ? 'md:pl-[76px]' : 'md:pl-[224px]'}`}>
         <header className="sticky top-0 z-20 border-b border-[#efedf2] bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
             <div className="flex items-center gap-2 font-bold md:hidden"><BrandLogo className="size-8" />AutoWorker</div>
+            <button type="button" onClick={() => setSidebarCollapsed(value => !value)} aria-controls="desktop-sidebar" aria-expanded={!sidebarCollapsed} aria-label={sidebarCollapsed ? 'Développer le menu latéral' : 'Réduire le menu latéral'} title={sidebarCollapsed ? 'Développer le menu latéral' : 'Réduire le menu latéral'} className="hidden size-9 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 md:grid">{sidebarCollapsed ? <PanelLeftOpen size={19} aria-hidden="true" /> : <PanelLeftClose size={19} aria-hidden="true" />}</button>
             <form onSubmit={e=>{e.preventDefault(); if(tab!=='users'&&tab!=='subscriptions'&&tab!=='shops')setTab('shops');}} className="order-last flex min-w-0 basis-full items-center gap-2 rounded-xl bg-[#f5f3f8] px-3 py-2 sm:order-none sm:max-w-md sm:flex-1 sm:basis-auto">
               <Search size={17} className="shrink-0 text-slate-500"/>
               <input aria-label="Rechercher" value={search} onChange={e=>{setSearch(e.target.value);if(tab!=='users'&&tab!=='subscriptions'&&tab!=='shops')setTab('shops');}} placeholder="Rechercher une boutique ou un utilisateur" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/>
