@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bot, Boxes, Check, ClipboardList, CreditCard, MessageCircle, MessageSquareText, PackageCheck, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
+import { ProcessLottie } from './ProcessLottie';
 import './LandingPage.css';
 
 const asset = (name: string) => import.meta.env.BASE_URL + name;
@@ -222,6 +223,7 @@ export function LandingPage() {
             <h2>Trois étapes pour démarrer.</h2>
             <p>Créez votre espace, connectez vos réseaux et organisez votre activité.</p>
           </div>
+          <ProcessLottie />
           <div className="awlp-step-grid">
             {steps.map(({ number, title, description }) => (
               <article className="awlp-step" key={number} data-awlp-reveal>
