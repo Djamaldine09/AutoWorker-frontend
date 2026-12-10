@@ -274,5 +274,21 @@
 .awlp-process-lottie-stage { width: 100%; aspect-ratio: 2720 / 2608; }
 .awlp-process-lottie-stage > svg { display: block; width: 100%; height: 100%; }
 @media (max-width: 600px) {
-  .awlp-process-lottie { width: 100%; margin: 0 auto 20px; }
+  /* Full-bleed mobile view with a centered crop of the export's outer margins. */
+  .awlp-process-lottie {
+    position: relative;
+    width: calc(100% + 32px);
+    max-width: none;
+    margin: 0 -16px 20px;
+    aspect-ratio: 2720 / 2608;
+    overflow: hidden;
+  }
+  .awlp-process-lottie-stage {
+    position: absolute;
+    width: 128%;
+    max-width: none;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
 }
