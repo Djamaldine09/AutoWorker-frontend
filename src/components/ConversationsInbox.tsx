@@ -25,6 +25,15 @@ const statusClasses: Record<ConversationStatus, string> = {
   closed: 'bg-slate-100 text-slate-600',
 };
 
+function CustomerAvatar({ conversation, small = false }: { conversation: Conversation; small?: boolean }) {
+  const url = conversation.profilePictureUrl;
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const initials = conversation.customerName?.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0).toUpperCase()).join('');
+  return <span className={`relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#e8f5bd] text-[#374e16] font-semibold ${small ? 'size-7 text-[10px]' : 'size-10 text-xs'}`}>
+    {url && url !== failedUrl ? <img src={url} alt="" referrerPolicy="no-referrer" onError={() => setFailedUrl(url)} className="absolute inset-0 size-full object-cover" /> : initials || <UserRound size={small ? 15 : 18} aria-hidden="true" />}
+  </span>;
+}
+
 export function ConversationsInbox({ conversations, onStatusChange }: ConversationsInboxProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -32,7 +41,7 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
   const filteredConversations = useMemo(
     () =>
       conversations.filter((conversation) =>
-        (statusFilter === 'all' || conversation.status === statusFilter) && conversation.senderId.toLocaleLowerCase('fr-FR').includes(query.trim().toLocaleLowerCase('fr-FR')),
+        (statusFilter === 'all' || conversation.status === statusFilter) && [conversation.senderId, conversation.customerName ?? ''].some(value => value.toLocaleLowerCase('fr-FR').includes(query.trim().toLocaleLowerCase('fr-FR'))),
       ),
     [conversations, query, statusFilter],
   );
@@ -89,13 +98,11 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
                   }`}
                 >
                   <div className="flex items-start gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600">
-                      <UserRound size={18} />
-                    </span>
+                    <CustomerAvatar conversation={conversation} />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center justify-between gap-1">
                         <span className="min-w-0 truncate text-sm font-semibold text-slate-800">
-                          {conversation.senderId}
+                          {conversation.customerName || conversation.senderId}
                         </span>
                         <span className="shrink-0 text-[11px] text-slate-400">
                           {dateFormatter.format(new Date(conversation.updatedAt))}
@@ -122,14 +129,12 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
         {selectedConversation ? (
           <>
             <header className="flex min-w-0 shrink-0 flex-wrap items-center gap-3 border-b border-[#e4e6df] bg-white px-4 py-4 sm:px-6">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e8f5bd] text-[#374e16]">
-                <UserRound size={18} />
-              </span>
+              <CustomerAvatar conversation={selectedConversation} />
               <div className="min-w-0 flex-1">
                 <h3 className="text-sm font-semibold text-slate-900 [overflow-wrap:anywhere]">
-                  {selectedConversation.senderId}
+                  {selectedConversation.customerName || selectedConversation.senderId}
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-500">Historique des échanges</p>
+                <p className="mt-0.5 text-xs text-slate-500">{selectedConversation.platform === 'instagram' ? 'Instagram' : selectedConversation.platform === 'facebook' ? 'Messenger' : 'Historique des échanges'}</p>
               </div>
               <div className="flex w-full min-w-0 flex-wrap gap-2">
                 {selectedConversation.status !== 'ai_handling' ? (
@@ -162,15 +167,7 @@ export function ConversationsInbox({ conversations, onStatusChange }: Conversati
                       key={`${message.timestamp}-${index}`}
                       className={`flex min-w-0 items-end gap-2 ${isAssistant ? '' : 'flex-row-reverse'}`}
                     >
-                      <span
-                        className={`grid size-7 shrink-0 place-items-center rounded-full ${
-                          isAssistant
-                            ? 'bg-[#e8f5bd] text-[#374e16]'
-                            : 'bg-slate-200 text-slate-600'
-                        }`}
-                      >
-                        {isAssistant ? <Bot size={15} /> : <UserRound size={15} />}
-                      </span>
+                      {isAssistant ? <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#e8f5bd] text-[#374e16]"><Bot size={15} /></span> : <CustomerAvatar conversation={selectedConversation} small />}
                       <div
                         className={`min-w-0 max-w-[calc(100%_-_36px)] rounded-2xl px-3 py-3 sm:max-w-[82%] sm:px-4 ${
                           isAssistant
