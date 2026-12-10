@@ -129,6 +129,9 @@ export interface SocialComment {
 export interface Conversation {
   _id: string;
   senderId: string;
+  customerName?: string | null;
+  profilePictureUrl?: string | null;
+  platform?: 'facebook' | 'instagram';
   status: ConversationStatus;
   messages: ConversationMessage[];
   updatedAt: string;
