@@ -1,3 +1,4 @@
+import { AnimatedNumber } from './components/AnimatedNumber';
 import { BrandLogo } from './components/BrandLogo';
 import axios from 'axios';
 import {
@@ -42,7 +43,6 @@ import {
   fetchCurrentUser,
   hasAccessToken,
   fetchOrders,
-  formatMoney,
   fetchProducts,
   login as loginRequest,
   register as registerRequest,
@@ -585,15 +585,15 @@ function App() {
   ) : [];
   const syncLabel = metaSyncing || metaSyncStatus.state === 'syncing' ? 'Synchronisation…' : metaSyncStatus.state === 'synced' ? 'Synchronisé' : metaSyncStatus.state === 'error' ? 'Réessayer' : metaSyncStatus.state === 'disconnected' ? 'Meta non connecté' : 'En attente';
   const statCards = activeSection === 'orders' ? [
-    { label: 'Commandes chargées', value: orders.length.toLocaleString('fr-FR'), detail: 'Toutes les commandes affichées', icon: ClipboardList },
-    { label: 'À traiter', value: pendingOrders.toLocaleString('fr-FR'), detail: 'Commandes en attente', icon: PackageCheck },
-    { label: 'Total des commandes · EUR', value: formatMoney(totalRevenue.EUR, 'EUR'), detail: 'Hors annulations · paiements en attente inclus', icon: CreditCard },
-    { label: 'Total des commandes · MGA', value: formatMoney(totalRevenue.MGA, 'MGA'), detail: 'Hors annulations · paiements en attente inclus', icon: CreditCard },
+    { label: 'Commandes chargées', value: orders.length, detail: 'Toutes les commandes affichées', icon: ClipboardList },
+    { label: 'À traiter', value: pendingOrders, detail: 'Commandes en attente', icon: PackageCheck },
+    { label: 'Total des commandes · EUR', value: totalRevenue.EUR, currency: 'EUR' as const, detail: 'Hors annulations · paiements en attente inclus', icon: CreditCard },
+    { label: 'Total des commandes · MGA', value: totalRevenue.MGA, currency: 'MGA' as const, detail: 'Hors annulations · paiements en attente inclus', icon: CreditCard },
   ] : activeSection === 'products' ? [
-    { label: 'Références', value: products.length.toLocaleString('fr-FR'), detail: 'Produits chargés', icon: Boxes },
-    { label: 'Disponibles', value: availableProducts.toLocaleString('fr-FR'), detail: 'Produits disponibles à la vente', icon: PackageCheck },
-    { label: 'Stock faible', value: products.filter(product => product.stockQuantity > 0 && product.stockQuantity <= 5).length.toLocaleString('fr-FR'), detail: 'De 1 à 5 unités', icon: AlertCircle },
-    { label: 'En rupture', value: products.filter(product => product.stockQuantity === 0).length.toLocaleString('fr-FR'), detail: 'Aucune unité en stock', icon: Boxes },
+    { label: 'Références', value: products.length, detail: 'Produits chargés', icon: Boxes },
+    { label: 'Disponibles', value: availableProducts, detail: 'Produits disponibles à la vente', icon: PackageCheck },
+    { label: 'Stock faible', value: products.filter(product => product.stockQuantity > 0 && product.stockQuantity <= 5).length, detail: 'De 1 à 5 unités', icon: AlertCircle },
+    { label: 'En rupture', value: products.filter(product => product.stockQuantity === 0).length, detail: 'Aucune unité en stock', icon: Boxes },
   ] : [];
 
   return (
@@ -670,14 +670,14 @@ function App() {
             <>
               {statCards.length > 0 && (
                 <section aria-label="Indicateurs de la rubrique" className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
-                  {statCards.map(({label, value, detail, icon:Icon}, index) => activeSection === 'orders' ? (
+                  {statCards.map(({label, value, currency, detail, icon:Icon}, index) => activeSection === 'orders' ? (
                     <article key={label} className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-[#21152f] ${['from-[#fff4be] to-[#fff8dd]', 'from-[#d9f2ff] to-[#e9f7ff]', 'from-[#edddfa] to-[#f7edfd]', 'from-[#e0f3e9] to-[#effaf4]'][index]}`}>
                       <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-16 size-40 rounded-full border-[18px] border-white/30" />
                       <div className="relative flex items-center gap-2 text-sm font-semibold">
                         <Icon size={17} className="shrink-0" aria-hidden="true" />
                         <span className="min-w-0">{label}</span>
                       </div>
-                      <p className="relative mt-4 text-2xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-3xl">{loading ? '—' : value}</p>
+                      <p className="relative mt-4 text-2xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-3xl">{loading ? '—' : <AnimatedNumber value={value} currency={currency} />}</p>
                       <p className="relative mt-1 text-xs leading-5 text-slate-600">{detail}</p>
                     </article>
                   ) : (
@@ -686,7 +686,7 @@ function App() {
                         <p className="min-w-0 text-xs font-medium leading-5 text-slate-600">{label}</p>
                         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#eef5dc] text-[#374e16]"><Icon size={16} aria-hidden="true" /></span>
                       </div>
-                      <p className="mt-3 text-xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-2xl">{loading ? '—' : value}</p>
+                      <p className="mt-3 text-xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-2xl">{loading ? '—' : <AnimatedNumber value={value} currency={currency} />}</p>
                       <p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p>
                     </article>
                   ))}
