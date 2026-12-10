@@ -643,7 +643,7 @@ function App() {
         <main className="mx-auto min-w-0 max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="flex items-center gap-2 text-xs font-medium text-slate-500"><span className="size-2 rounded-full bg-[#B5F000]" aria-hidden="true" /> Espace boutique <span aria-hidden="true">/</span> {navigation.find(item => item.id === activeSection)?.label}</p>
+              <p className="flex items-center gap-2 text-xs font-medium text-slate-500">Espace boutique <span aria-hidden="true">/</span> {navigation.find(item => item.id === activeSection)?.label}</p>
               <h1 className="mt-2 flex items-center gap-3 text-2xl font-semibold tracking-tight sm:text-3xl">
                 {activeSection === 'meta-imports' ? (
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
