@@ -138,11 +138,42 @@ export function LandingPage() {
               </div>
             </div>
             <div className="awlp-phone-wrap"><PhoneDemo /></div>
-            <div className="awlp-float awlp-float-right">
-              <span className="awlp-float-icon awlp-float-icon-blue"><PackageCheck size={21} aria-hidden="true" /></span>
+            <div className="awlp-float awlp-float-right awlp-order-feature">
+              <div className="awlp-order-art">
+                <div className="awlp-order-art-backdrop" aria-hidden="true">
+                  <div className="awlp-order-art-glow" />
+                  <svg className="awlp-order-art-package" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="awlp-box-front" x1="30" y1="48" x2="82" y2="136" gradientUnits="userSpaceOnUse">
+                        <stop stopColor="#d6fc64" /><stop offset="1" stopColor="#8cbb09" />
+                      </linearGradient>
+                      <linearGradient id="awlp-box-side" x1="80" y1="82" x2="132" y2="116" gradientUnits="userSpaceOnUse">
+                        <stop stopColor="#8ebc17" /><stop offset="1" stopColor="#527509" />
+                      </linearGradient>
+                    </defs>
+                    <ellipse cx="80" cy="139" rx="55" ry="10" fill="#080b06" opacity=".65" />
+                    <path d="M22 54 80 24 138 54 80 85Z" fill="#e4ff9c" stroke="#1f2c13" strokeWidth="2.2" strokeLinejoin="round" />
+                    <path d="M22 54 80 85 80 142 22 111Z" fill="url(#awlp-box-front)" stroke="#1f2c13" strokeWidth="2.2" strokeLinejoin="round" />
+                    <path d="M80 85 138 54 138 111 80 142Z" fill="url(#awlp-box-side)" stroke="#1f2c13" strokeWidth="2.2" strokeLinejoin="round" />
+                    <path d="M45 42 103 72 117 65 59 35Z" fill="#fafee8" opacity=".92" />
+                    <path d="M103 72 117 65 117 88 103 96Z" fill="#d4e4ab" />
+                    <rect x="33" y="87" width="29" height="17" rx="3" transform="rotate(28 33 87)" fill="#f5f9e9" />
+                    <path d="m37 94 13 7m-13-1 9 5" stroke="#516534" strokeWidth="1.6" strokeLinecap="round" />
+                  </svg>
+                  <span className="awlp-order-art-sparkle"><Sparkles size={20} /></span>
+                </div>
+                <div className="awlp-order-art-message" aria-hidden="true">
+                  <span className="awlp-order-art-icon"><MessageCircle size={15} /></span>
+                  <div><small>MESSENGER</small><strong>Message reçu</strong></div>
+                </div>
+                <div className="awlp-order-art-payment" aria-hidden="true"><CreditCard size={15} /> Paiements</div>
+                <div className="awlp-order-art-confirm">
+                  <span><Check size={16} aria-hidden="true" /></span>
+                  <div><small>COMMANDES</small><strong>Commande enregistrée</strong></div>
+                </div>
+              </div>
               <h2>De la conversation à la commande</h2>
               <p>Gardez le suivi des produits, des commandes et des paiements de votre boutique.</p>
-              <div className="awlp-float-status"><span><Check size={13} aria-hidden="true" /></span> Commande enregistrée</div>
             </div>
           </div>
           <p className="awlp-demo-caption">Aperçu illustratif de l’espace boutique</p>
