@@ -1,3 +1,4 @@
+import { AnimatedNumber } from './AnimatedNumber';
 import axios from 'axios';
 import { AlertCircle, ArrowUpRight, CreditCard, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -183,7 +184,7 @@ export function BillingPanel() {
                 </span>
               </div>
               <p className="mt-5 mb-4 break-words text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">
-                {formatPrice(plan)}
+                {plan.unitAmount === null ? formatPrice(plan) : <AnimatedNumber value={plan.unitAmount / 100} formatter={amount => formatPrice({ ...plan, unitAmount: amount * 100 })} />}
               </p>
               {plan.description && (
                 <p className="mt-3 mb-6 flex-1 text-sm leading-6 text-slate-500">
@@ -208,7 +209,7 @@ export function BillingPanel() {
           <p className="mt-2 text-sm text-slate-500">MVola, Orange Money, Airtel Money et carte bancaire via PAPI.</p>
           {subscription?.papiAmount != null && (
             <p className="mt-4 text-3xl font-bold text-slate-950">
-              {new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(subscription.papiAmount)} Ar
+              <AnimatedNumber value={subscription.papiAmount} formatter={amount => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(amount) + ' Ar'} />
               <span className="ml-2 text-sm font-normal text-slate-500">/ 30 jours</span>
             </p>
           )}
