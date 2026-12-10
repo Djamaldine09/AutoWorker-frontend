@@ -1,3 +1,4 @@
+import { ShopDashboard } from './components/ShopDashboard';
 import { AnimatedNumber } from './components/AnimatedNumber';
 import { BrandLogo } from './components/BrandLogo';
 import axios from 'axios';
@@ -15,6 +16,7 @@ import {
   Settings2,
   Shield,
   Sparkles,
+  LayoutDashboard,
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
@@ -66,6 +68,7 @@ import type {
 } from './services/api';
 
 type Section =
+  | 'dashboard'
   | 'orders'
   | 'products'
   | 'conversations'
@@ -82,6 +85,7 @@ interface NavigationItem {
 }
 
 const ownerNavigation: NavigationItem[] = [
+  { id: 'dashboard', label: 'Vue d’ensemble', icon: LayoutDashboard },
   { id: 'orders', label: 'Commandes', icon: ClipboardList },
   { id: 'products', label: 'Catalogue et stock', icon: Boxes },
   { id: 'conversations', label: 'Conversations', icon: MessageSquareText },
@@ -92,6 +96,7 @@ const ownerNavigation: NavigationItem[] = [
 ];
 
 const sectionContent: Record<Section, { title: string; description: string }> = {
+  dashboard: { title: 'Vue d’ensemble', description: 'Suivez vos ventes, vos revenus et l’activité de votre assistant.' },
   orders: {
     title: 'Commandes',
     description: 'Créez des commandes, suivez-les et actualisez leur statut.',
@@ -159,7 +164,7 @@ function App() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [registerLoading, setRegisterLoading] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState<Section>(() => new URLSearchParams(window.location.search).has('instagram_oauth') ? 'settings' : 'orders');
+  const [activeSection, setActiveSection] = useState<Section>(() => new URLSearchParams(window.location.search).has('instagram_oauth') ? 'settings' : 'dashboard');
   const [sectionSearch, setSectionSearch] = useState('');
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -348,7 +353,7 @@ function App() {
       saveAccessToken(data.accessToken);
       window.history.replaceState({}, '', '/');
       setUser(data.user);
-      setActiveSection(data.user.role === 'super_admin' ? 'admin' : 'orders');
+      setActiveSection(data.user.role === 'super_admin' ? 'admin' : 'dashboard');
       return true;
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.data?.code === 'FACEBOOK_LINK_REQUIRED') return false;
@@ -366,7 +371,7 @@ function App() {
       saveAccessToken(result.accessToken);
       if (window.location.pathname === '/login') window.history.replaceState({}, '', '/');
       setUser(result.user);
-      setActiveSection(result.user.role === 'super_admin' ? 'admin' : 'orders');
+      setActiveSection(result.user.role === 'super_admin' ? 'admin' : 'dashboard');
     } catch (authError) {
       setLoginError(getErrorMessage(authError));
     } finally {
@@ -387,7 +392,7 @@ function App() {
       saveAccessToken(result.accessToken);
       window.history.replaceState({}, '', '/');
       setUser(result.user);
-      setActiveSection('orders');
+      setActiveSection('dashboard');
     } catch (authError) {
       setRegisterError(getErrorMessage(authError));
     } finally {
@@ -404,7 +409,7 @@ function App() {
     saveAccessToken(result.accessToken);
     window.history.replaceState({}, '', '/');
     setUser(result.user);
-    setActiveSection(result.user.role === 'super_admin' ? 'admin' : 'orders');
+    setActiveSection(result.user.role === 'super_admin' ? 'admin' : 'dashboard');
   };
 
   const handleMetaSync = async () => {
@@ -679,7 +684,9 @@ function App() {
             <div className="flex max-w-full items-center gap-2 rounded-lg border border-[#e4e6df] bg-white px-3 py-2 text-xs text-slate-600" title={user.shopId ?? undefined}><PackageCheck size={15} className="shrink-0"/><span className="min-w-0 [overflow-wrap:anywhere]">{user.shopId}</span></div>
           </div>
 
-          {activeSection === 'settings' ? (
+          {activeSection === 'dashboard' && user.role === 'shop_owner' ? (
+            <ShopDashboard onOrders={() => navigate('orders')} onConversations={() => navigate('conversations')} />
+          ) : activeSection === 'settings' ? (
             <ShopSettingsPanel />
           ) : activeSection === 'billing' ? (
             <BillingPanel />
