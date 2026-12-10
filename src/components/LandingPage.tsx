@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bot, Boxes, Check, ClipboardList, CreditCard, MessageCircle, MessageSquareText, PackageCheck, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
 import './LandingPage.css';
 
@@ -61,6 +61,7 @@ function PhoneDemo() {
 
 export function LandingPage() {
   const rootRef = useRef<HTMLDivElement>(null);
+  const [logosPaused, setLogosPaused] = useState(false);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -145,13 +146,26 @@ export function LandingPage() {
             </div>
           </div>
           <p className="awlp-demo-caption">Aperçu illustratif de l’espace boutique</p>
-          <div className="awlp-integrations" aria-label="Intégrations Meta">
+          <div className="awlp-integrations" role="group" aria-label="Intégrations : Meta, Facebook et Instagram">
             <p>Connectez les canaux où vos clients vous retrouvent</p>
-            <div>
-              <span className="awlp-meta"><img src={asset('meta.svg')} alt="" /> <strong>Meta</strong></span>
-              <img className="awlp-social-wordmark" src={asset('facebook-wordmark.svg')} alt="Facebook" />
-              <img className="awlp-social-wordmark" src={asset('instagram-wordmark.svg')} alt="Instagram" />
+            <div className="awlp-logo-marquee">
+              <div className={`awlp-logo-track${logosPaused ? ' awlp-logo-paused' : ''}`} aria-hidden="true">
+                {[0, 1].map((group) => (
+                  <div key={group} className="awlp-logo-group">
+                    {[0, 1, 2].map((copy) => (
+                      <div key={copy} className="awlp-logo-set">
+                        <span className="awlp-meta"><img src={asset('meta.svg')} alt="" /> <strong>Meta</strong></span>
+                        <img className="awlp-social-wordmark" src={asset('facebook-wordmark.svg')} alt="" />
+                        <img className="awlp-social-wordmark" src={asset('instagram-wordmark.svg')} alt="" />
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
+            <button type="button" className="awlp-logo-pause" onClick={() => setLogosPaused((paused) => !paused)}>
+              {logosPaused ? '▶ Reprendre' : 'Ⅱ Pause'}
+            </button>
           </div>
         </section>
 
