@@ -4,9 +4,10 @@ import { formatMoney } from '../services/api';
 interface AnimatedNumberProps {
   value: number | null | undefined;
   currency?: 'EUR' | 'MGA';
+  formatter?: (value: number) => string;
 }
 
-export function AnimatedNumber({ value, currency }: AnimatedNumberProps) {
+export function AnimatedNumber({ value, currency, formatter }: AnimatedNumberProps) {
   const [displayed, setDisplayed] = useState(0);
   const current = useRef(0);
 
@@ -33,7 +34,7 @@ export function AnimatedNumber({ value, currency }: AnimatedNumberProps) {
   }, [value]);
 
   if (value == null || !Number.isFinite(value)) return <span>—</span>;
-  const format = (number: number) => currency
+  const format = (number: number) => formatter ? formatter(number) : currency
     ? formatMoney(number, currency)
     : Math.round(number).toLocaleString('fr-FR');
 
