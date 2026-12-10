@@ -84,7 +84,7 @@ export function LoginScreen({ onLogin, onFacebookLogin, error, loading }: LoginS
           return;
         }
         void completeFacebook(token);
-      }, { scope: 'public_profile', return_scopes: true });
+      }, { config_id: '1383007280512340', scope: 'pages_show_list', return_scopes: true, response_type: 'token', override_default_response_type: true } as { scope: string; return_scopes: boolean; config_id: string; response_type: string; override_default_response_type: boolean });
     } catch {
       setFacebookBusy(false);
       setFacebookError('Impossible d’ouvrir la connexion Facebook.');
