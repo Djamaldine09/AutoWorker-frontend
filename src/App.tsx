@@ -1,3 +1,4 @@
+import { ClientsCrm } from './components/ClientsCrm';
 import { ShopDashboard } from './components/ShopDashboard';
 import { AnimatedNumber } from './components/AnimatedNumber';
 import { BrandLogo } from './components/BrandLogo';
@@ -17,6 +18,7 @@ import {
   Shield,
   Sparkles,
   LayoutDashboard,
+  Users,
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
@@ -69,6 +71,7 @@ import type {
 
 type Section =
   | 'dashboard'
+  | 'clients'
   | 'orders'
   | 'products'
   | 'conversations'
@@ -86,6 +89,7 @@ interface NavigationItem {
 
 const ownerNavigation: NavigationItem[] = [
   { id: 'dashboard', label: 'Vue d’ensemble', icon: LayoutDashboard },
+  { id: 'clients', label: 'Clients CRM', icon: Users },
   { id: 'orders', label: 'Commandes', icon: ClipboardList },
   { id: 'products', label: 'Catalogue et stock', icon: Boxes },
   { id: 'conversations', label: 'Conversations', icon: MessageSquareText },
@@ -96,6 +100,7 @@ const ownerNavigation: NavigationItem[] = [
 ];
 
 const sectionContent: Record<Section, { title: string; description: string }> = {
+  clients: { title: 'Clients CRM', description: 'Retrouvez vos contacts, leurs achats et votre suivi commercial.' },
   dashboard: { title: 'Vue d’ensemble', description: 'Suivez vos ventes, vos revenus et l’activité de votre assistant.' },
   orders: {
     title: 'Commandes',
@@ -686,6 +691,8 @@ function App() {
 
           {activeSection === 'dashboard' && user.role === 'shop_owner' ? (
             <ShopDashboard onOrders={() => navigate('orders')} onConversations={() => navigate('conversations')} />
+          ) : activeSection === 'clients' && user.role === 'shop_owner' ? (
+            <ClientsCrm />
           ) : activeSection === 'settings' ? (
             <ShopSettingsPanel />
           ) : activeSection === 'billing' ? (
