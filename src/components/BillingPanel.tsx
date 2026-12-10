@@ -218,7 +218,7 @@ export function BillingPanel() {
           {subscription?.stripeActive && <p className="mt-3 text-sm text-amber-700">Un abonnement Stripe est déjà associé à votre boutique.</p>}
           <div className="mt-5 flex flex-wrap gap-3">
             <button type="button" disabled={working || !subscription?.papiConfigured || subscription.stripeActive} onClick={() => void checkoutPapi()} className="rounded-[35px] bg-[#171914] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
-              {working ? 'Redirection…' : subscription?.papiPending ? 'Reprendre le paiement' : 'Payer avec PAPI'}
+              {working ? 'Redirection…' : subscription?.papiPending ? 'Reprendre le paiement' : 'Payer l’abonnement'}
             </button>
             <button type="button" disabled={working} onClick={() => void load()} className="rounded-xl border border-[#e4e6df] px-4 py-2.5 text-sm font-medium text-slate-600">Actualiser</button>
           </div>
