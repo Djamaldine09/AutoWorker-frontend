@@ -96,7 +96,7 @@ export function BillingPanel() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="w-full min-w-0 max-w-full space-y-5 [overflow-wrap:anywhere]">
       {error && (
         <div
           role="alert"
@@ -116,11 +116,11 @@ export function BillingPanel() {
       )}
 
       <section className="flex min-w-0 flex-col gap-5 rounded-xl border border-[#30362a] bg-[#171914] p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-7">
-        <div className="flex items-start gap-4">
+        <div className="flex min-w-0 items-start gap-3 sm:gap-4">
           <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#B5F000] text-[#171914]">
             <CreditCard size={22} />
           </span>
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-medium text-slate-300">Abonnement actuel</p>
             <h2 className="mt-1 text-2xl font-bold capitalize">
               {subscription?.status ? (subscriptionStatusLabels[subscription.status] ?? subscription.status) : (loading ? 'Chargement…' : 'Inactif')}
@@ -155,7 +155,7 @@ export function BillingPanel() {
       </div>
 
       {loading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((item) => (
             <div
               key={item}
@@ -168,13 +168,13 @@ export function BillingPanel() {
           Aucune offre n’est disponible actuellement.
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {plans.map((plan) => (
             <div key={plan.id} className="flex min-w-0 flex-col">
               <span className="w-fit rounded-t-2xl bg-[#B5F000] px-5 pt-2 pb-4 text-xs font-bold text-[#171914]">
                 Offre d’abonnement
               </span>
-              <article className="relative -mt-2 flex min-w-0 flex-1 flex-col rounded-[28px] border border-[#343632] bg-[#242623] p-6 text-white shadow-lg transition-shadow hover:shadow-xl sm:p-7">
+              <article className="relative -mt-2 flex min-w-0 flex-1 flex-col w-full max-w-full rounded-[24px] border border-[#343632] bg-[#242623] p-4 text-white shadow-lg transition-shadow hover:shadow-xl sm:p-7">
                 <h3 className="break-words text-xl font-semibold tracking-tight">{plan.name}</h3>
                 {plan.description && (
                   <p className="mt-2 break-words text-sm leading-6 text-[#b9bdb4]">{plan.description}</p>
@@ -192,7 +192,7 @@ export function BillingPanel() {
                   type="button"
                   disabled={working || !subscription?.billingConfigured || subscription.stripeActive || subscription.papiPending || Boolean(subscription.papiPeriodEnd && new Date(subscription.papiPeriodEnd).getTime() > Date.now())}
                   onClick={() => void checkout(plan.id)}
-                  className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#B5F000] px-4 py-3 text-sm font-bold text-[#171914] transition hover:bg-[#c8fa46] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B5F000] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-6 inline-flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[#B5F000] px-4 py-3 text-sm font-bold text-[#171914] transition hover:bg-[#c8fa46] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B5F000] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {working ? 'Redirection…' : 'Choisir cette offre'} <ArrowUpRight size={17} aria-hidden="true" />
                 </button>
@@ -206,24 +206,24 @@ export function BillingPanel() {
         </div>
       )}
       {!loading && (
-        <div className="w-full max-w-xl">
+        <div className="mx-auto w-full min-w-0 max-w-xl">
           <span className="inline-block rounded-t-2xl bg-[#B5F000] px-5 pt-2 pb-4 text-xs font-bold text-[#171914]">Paiement prépayé</span>
-          <section className="relative -mt-2 rounded-[28px] border border-[#343632] bg-[#242623] p-6 text-white shadow-lg sm:p-7">
-            <div className="flex items-center gap-3">
+          <section className="relative -mt-2 w-full min-w-0 max-w-full rounded-[24px] border border-[#343632] bg-[#242623] p-4 text-white shadow-lg sm:p-7">
+            <div className="flex min-w-0 items-center gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#343b28] text-[#B5F000]"><CreditCard size={19} aria-hidden="true" /></span>
-              <h2 className="text-xl font-semibold tracking-tight">Mobile Money et carte bancaire</h2>
+              <h2 className="min-w-0 text-lg font-semibold tracking-tight sm:text-xl">Mobile Money et carte bancaire</h2>
             </div>
             <p className="mt-3 text-sm leading-6 text-[#b9bdb4]">MVola, Orange Money, Airtel Money et carte bancaire via PAPI.</p>
             <div className="my-6 border-t border-[#41453e]" />
             {subscription?.papiAmount != null && (
               <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-                <p className="min-w-0 break-words text-[clamp(1.75rem,5vw,2.75rem)] font-bold leading-tight tracking-tight tabular-nums">
+                <p className="min-w-0 [overflow-wrap:anywhere] text-[clamp(1.5rem,5vw,2.75rem)] font-bold leading-tight tracking-tight tabular-nums">
                   <AnimatedNumber value={subscription.papiAmount} formatter={amount => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(amount) + ' Ar'} />
                 </p>
                 <span className="text-sm text-[#c4c8bf]">/ 30 jours</span>
               </div>
             )}
-            <button type="button" disabled={working || !subscription?.papiConfigured || subscription.stripeActive} onClick={() => void checkoutPapi()} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#B5F000] px-4 py-3 text-sm font-bold text-[#171914] transition hover:bg-[#c8fa46] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B5F000] disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" disabled={working || !subscription?.papiConfigured || subscription.stripeActive} onClick={() => void checkoutPapi()} className="mt-6 inline-flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[#B5F000] px-4 py-3 text-sm font-bold text-[#171914] transition hover:bg-[#c8fa46] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B5F000] disabled:cursor-not-allowed disabled:opacity-50">
               {working ? 'Redirection…' : subscription?.papiPending ? 'Reprendre le paiement' : 'Payer l’abonnement'} <ArrowUpRight size={17} aria-hidden="true" />
             </button>
             <ul className="mt-6 space-y-3 text-sm leading-5 text-[#d5d8d0]">
