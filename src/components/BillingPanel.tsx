@@ -171,10 +171,10 @@ export function BillingPanel() {
         <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {plans.map((plan) => (
             <div key={plan.id} className="flex min-w-0 flex-col">
-              <span className="w-fit rounded-t-2xl bg-[#B5F000] px-5 pt-2 pb-4 text-xs font-bold text-[#171914]">
+              <span className="block w-fit max-w-full rounded-t-2xl bg-[#B5F000] px-5 pt-2 pb-9 text-xs font-bold text-[#171914]">
                 Offre d’abonnement
               </span>
-              <article className="relative -mt-2 flex min-w-0 flex-1 flex-col w-full max-w-full rounded-[24px] border border-[#343632] bg-[#242623] p-4 text-white shadow-lg transition-shadow hover:shadow-xl sm:p-7">
+              <article className="relative -mt-7 flex min-w-0 flex-1 flex-col w-full max-w-full rounded-[24px] border border-[#343632] bg-[#242623] p-4 text-white shadow-lg transition-shadow hover:shadow-xl sm:p-7">
                 <h3 className="break-words text-xl font-semibold tracking-tight">{plan.name}</h3>
                 {plan.description && (
                   <p className="mt-2 break-words text-sm leading-6 text-[#b9bdb4]">{plan.description}</p>
@@ -207,8 +207,8 @@ export function BillingPanel() {
       )}
       {!loading && (
         <div className="mx-auto w-full min-w-0 max-w-xl">
-          <span className="inline-block rounded-t-2xl bg-[#B5F000] px-5 pt-2 pb-4 text-xs font-bold text-[#171914]">Paiement prépayé</span>
-          <section className="relative -mt-2 w-full min-w-0 max-w-full rounded-[24px] border border-[#343632] bg-[#242623] p-4 text-white shadow-lg sm:p-7">
+          <span className="block w-fit max-w-full rounded-t-2xl bg-[#B5F000] px-5 pt-2 pb-9 text-xs font-bold text-[#171914]">Paiement prépayé</span>
+          <section className="relative -mt-7 w-full min-w-0 max-w-full rounded-[24px] border border-[#343632] bg-[#242623] p-4 text-white shadow-lg sm:p-7">
             <div className="flex min-w-0 items-center gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#343b28] text-[#B5F000]"><CreditCard size={19} aria-hidden="true" /></span>
               <h2 className="min-w-0 text-lg font-semibold tracking-tight sm:text-xl">Mobile Money et carte bancaire</h2>
