@@ -340,6 +340,24 @@ function App() {
     };
   }, [activeSection, canReadProducts, user]);
 
+  const handleFacebookLogin = async (accessToken: string, credentials?: { email: string; password: string }): Promise<boolean> => {
+    setLoginLoading(true);
+    setLoginError(null);
+    try {
+      const { data } = await api.post<Awaited<ReturnType<typeof loginRequest>>>('/auth/facebook', { accessToken, ...credentials });
+      saveAccessToken(data.accessToken);
+      window.history.replaceState({}, '', '/');
+      setUser(data.user);
+      setActiveSection(data.user.role === 'super_admin' ? 'admin' : 'orders');
+      return true;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.data?.code === 'FACEBOOK_LINK_REQUIRED') return false;
+      throw error;
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
   const handleLogin = async (email: string, password: string) => {
     setLoginLoading(true);
     setLoginError(null);
@@ -564,6 +582,7 @@ function App() {
     return (
       <LoginScreen
         onLogin={handleLogin}
+        onFacebookLogin={handleFacebookLogin}
         error={loginError}
         loading={loginLoading}
       />
