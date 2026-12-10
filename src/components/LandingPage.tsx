@@ -86,6 +86,85 @@ export function LandingPage() {
     };
   }, []);
 
+  // Scroll-linked layers use the independent translate property, so existing
+  // entrance, hover and Lottie transforms remain untouched.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mobile = window.matchMedia('(max-width: 850px)');
+    const parallaxGroups = [
+      { anchor: '.awlp-hero', layers: [{ selector: '.awlp-hero-glow', distance: 55 }] },
+      { anchor: '.awlp-stage', layers: [
+        { selector: '.awlp-stage-orbit', distance: 48 },
+        { selector: '.awlp-float-left', distance: -22 },
+        { selector: '.awlp-phone-wrap', distance: 30 },
+        { selector: '.awlp-float-right', distance: -30 },
+      ] },
+      { anchor: '.awlp-features', layers: [{ selector: '.awlp-feature-icon', distance: 10 }] },
+      { anchor: '.awlp-process', layers: [{ selector: '.awlp-process-lottie', distance: 16 }] },
+    ].flatMap(({ anchor, layers }) => {
+      const section = root.querySelector<HTMLElement>(anchor);
+      if (!section) return [];
+      return [{
+        section,
+        layers: layers.flatMap(({ selector, distance }) =>
+          Array.from(section.querySelectorAll<HTMLElement>(selector), element => ({ element, distance })),
+        ),
+      }];
+    });
+    let frame: number | null = null;
+
+    const reset = () => {
+      for (const group of parallaxGroups) {
+        for (const { element } of group.layers) element.style.removeProperty('translate');
+      }
+    };
+
+    const update = () => {
+      frame = null;
+      if (motion.matches) { reset(); return; }
+      const viewport = window.innerHeight;
+      if (!viewport) return;
+      const strength = mobile.matches ? 0.25 : 1;
+      // Read unshifted section geometry before writing any visual offsets.
+      const positions = parallaxGroups.map(({ section, layers }) => {
+        const rect = section.getBoundingClientRect();
+        const progress = Math.max(-1, Math.min(1, (viewport / 2 - rect.top - rect.height / 2) / (viewport / 2 + rect.height / 2)));
+        return { layers, progress };
+      });
+      for (const { layers, progress } of positions) {
+        for (const { element, distance } of layers) {
+          element.style.translate = '0 ' + (progress * distance * strength).toFixed(2) + 'px';
+        }
+      }
+    };
+
+    const schedule = () => {
+      if (frame === null) frame = window.requestAnimationFrame(update);
+    };
+    const onMotionChange = () => {
+      if (motion.matches) {
+        if (frame !== null) window.cancelAnimationFrame(frame);
+        frame = null;
+        reset();
+      } else schedule();
+    };
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    motion.addEventListener('change', onMotionChange);
+    schedule();
+
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      motion.removeEventListener('change', onMotionChange);
+      if (frame !== null) window.cancelAnimationFrame(frame);
+      reset();
+    };
+  }, []);
+
   return (
     <div className="awlp" ref={rootRef}>
       <a href="#accueil" className="awlp-skip">Aller au contenu</a>
