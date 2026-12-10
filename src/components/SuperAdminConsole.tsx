@@ -1,3 +1,4 @@
+import { AnimatedNumber } from './AnimatedNumber';
 import { BrandLogo } from './BrandLogo';
 import axios from 'axios';
 import {
@@ -272,7 +273,7 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
           ].map(({label,value,icon:Icon,tab:target,tone})=><article key={label} className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-gradient-to-br p-4 ${tone}`}>
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-16 size-40 rounded-full border-[18px] border-white/30"/>
             <div className="relative flex items-center gap-2 text-sm font-semibold"><Icon size={17} className="shrink-0"/>{label}</div>
-            <p className="relative mt-4 text-3xl font-bold tabular-nums tracking-tight">{loading?'—':value?.toLocaleString('fr-FR')??'—'}</p>
+            <p className="relative mt-4 text-3xl font-bold tabular-nums tracking-tight">{loading ? '—' : <AnimatedNumber value={value} />}</p>
             <p className="relative mt-1 text-xs text-slate-600">Données de la plateforme</p>
             {target&&<button type="button" onClick={()=>openTab(target)} className="relative mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-[#21152f] px-4 py-2 text-xs font-semibold text-white">Voir tout <ArrowRight size={14}/></button>}
           </article>)}
@@ -284,7 +285,7 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
               {label:'Boutiques suspendues',value:overview?.suspendedShops,icon:Store,dark:false},
               {label:'Boutiques enregistrées',value:overview?.totalShops,icon:Store,dark:false},
               {label:'Pages Meta connectées',value:overview?.connectedMetaPages,icon:Webhook,dark:false},
-            ].map(({label,value,icon:Icon,dark})=><article key={label} className={`min-w-0 rounded-xl p-4 ${dark?'bg-[#21152f] text-white':'bg-[#f5f3f8]'}`}><Icon size={17}/><p className={`mt-3 text-xs leading-4 ${dark?'text-white/80':'text-slate-600'}`}>{label}</p><p className="mt-2 text-2xl font-bold tabular-nums [overflow-wrap:anywhere]">{loading?'—':value?.toLocaleString('fr-FR')??'—'}</p></article>)}
+            ].map(({label,value,icon:Icon,dark})=><article key={label} className={`min-w-0 rounded-xl p-4 ${dark?'bg-[#21152f] text-white':'bg-[#f5f3f8]'}`}><Icon size={17}/><p className={`mt-3 text-xs leading-4 ${dark?'text-white/80':'text-slate-600'}`}>{label}</p><p className="mt-2 text-2xl font-bold tabular-nums [overflow-wrap:anywhere]">{loading ? '—' : <AnimatedNumber value={value} />}</p></article>)}
           </section>
                 <section className="min-w-0 rounded-2xl bg-[#f5f3f8] p-5">
         <h2 className="font-semibold">Inscriptions mensuelles (180 derniers jours)</h2>
