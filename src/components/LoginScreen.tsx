@@ -1,22 +1,101 @@
 import { AlertCircle, LockKeyhole } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 import type { FormEvent } from 'react';
 
 interface LoginScreenProps {
   onLogin: (email: string, password: string) => Promise<void>;
+  onFacebookLogin: (accessToken: string, credentials?: { email: string; password: string }) => Promise<boolean>;
   error: string | null;
   loading: boolean;
 }
 
-export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
+export function LoginScreen({ onLogin, onFacebookLogin, error, loading }: LoginScreenProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
+  const [facebookReady, setFacebookReady] = useState(false);
+  const [facebookBusy, setFacebookBusy] = useState(false);
+  const [facebookToken, setFacebookToken] = useState<string | null>(null);
+  const [facebookError, setFacebookError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const appId = import.meta.env.VITE_META_APP_ID?.trim();
+    const version = import.meta.env.VITE_META_GRAPH_API_VERSION?.trim() || 'v21.0';
+    if (!appId || !/^v\d+\.\d+$/.test(version)) {
+      setFacebookError('Facebook Login n’est pas configuré.');
+      return;
+    }
+    let active = true;
+    const init = () => {
+      if (!active || !window.FB) return;
+      window.FB.init({ appId, cookie: true, xfbml: false, version });
+      setFacebookReady(true);
+    };
+    const fail = () => { if (active) setFacebookError('Impossible de charger Facebook.'); };
+    window.fbAsyncInit = init;
+    let script = document.getElementById('facebook-jssdk') as HTMLScriptElement | null;
+    if (window.FB) init();
+    else {
+      if (!script) {
+        script = document.createElement('script');
+        script.id = 'facebook-jssdk';
+        script.src = 'https://connect.facebook.net/fr_FR/sdk.js';
+        script.async = true;
+        script.defer = true;
+        script.addEventListener('error', fail);
+        document.body.appendChild(script);
+      } else script.addEventListener('error', fail);
+      script.addEventListener('load', init);
+    }
+    return () => {
+      active = false;
+      script?.removeEventListener('load', init);
+      script?.removeEventListener('error', fail);
+      if (window.fbAsyncInit === init) window.fbAsyncInit = undefined;
+    };
+  }, []);
+
+  const completeFacebook = async (token: string, credentials?: { email: string; password: string }) => {
+    setFacebookBusy(true);
+    setFacebookError(null);
+    try {
+      const complete = await onFacebookLogin(token, credentials);
+      setFacebookToken(complete ? null : token);
+    } catch (err) {
+      const message = axios.isAxiosError(err) ? err.response?.data?.message : undefined;
+      setFacebookError(typeof message === 'string' ? message : 'Connexion Facebook impossible. Réessayez.');
+    } finally {
+      setFacebookBusy(false);
+    }
+  };
+
+  const startFacebook = () => {
+    if (!window.FB || !facebookReady || facebookBusy || loading) return;
+    setFacebookError(null);
+    setFacebookBusy(true);
+    try {
+      window.FB.login(response => {
+        const token = response.authResponse?.accessToken;
+        if (!token) {
+          setFacebookBusy(false);
+          setFacebookError('Connexion Facebook annulée ou refusée.');
+          return;
+        }
+        void completeFacebook(token);
+      }, { scope: 'public_profile', return_scopes: true });
+    } catch {
+      setFacebookBusy(false);
+      setFacebookError('Impossible d’ouvrir la connexion Facebook.');
+    }
+  };
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (loading) return;
-    void onLogin(email, password);
+    if (loading || facebookBusy) return;
+    if (facebookToken) void completeFacebook(facebookToken, { email, password });
+    else void onLogin(email, password);
   };
 
   const inputClass = 'block h-12 w-full min-w-0 rounded-lg border border-[#deded8] bg-white px-3.5 text-base text-[#171914] outline-none transition placeholder:text-[#93958e] hover:border-[#a6a9a0] focus:border-[#56721b] focus:ring-2 focus:ring-[#d9e9ba] disabled:opacity-60';
@@ -46,6 +125,13 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
             </p>
           </header>
 
+          {facebookToken && (
+            <div role="status" className="mt-5 rounded-lg border border-[#d9e9ba] bg-[#f5f9eb] p-3 text-sm leading-5">
+              Première connexion Facebook : saisissez vos identifiants AutoWorker ci-dessous pour associer votre compte.
+              <button type="button" disabled={facebookBusy || loading} onClick={() => { setFacebookToken(null); setFacebookError(null); }} className="mt-2 block font-semibold underline">Annuler l’association</button>
+            </div>
+          )}
+          {facebookError && <p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{facebookError}</p>}
           <form onSubmit={submit} aria-busy={loading} className="mt-8 space-y-5">
             <div>
               <label htmlFor="login-email" className="mb-2 block text-sm font-medium">
@@ -122,7 +208,7 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
                 </>
               ) : (
                 <>
-                  Se connecter
+                  {facebookToken ? 'Associer et se connecter' : 'Se connecter'}
                 </>
               )}
             </button>
@@ -151,7 +237,8 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
               </button>
               <button
                 type="button"
-                disabled
+                disabled={!facebookReady || facebookBusy || loading}
+                onClick={startFacebook}
                 aria-describedby="social-login-status"
                 className="relative flex h-12 w-full items-center justify-center rounded-[35px] border border-[#747775] bg-white px-10 text-sm font-medium text-[#1f1f1f] disabled:cursor-not-allowed"
               >
@@ -159,11 +246,11 @@ export function LoginScreen({ onLogin, error, loading }: LoginScreenProps) {
                   <circle cx="12" cy="12" r="12" fill="#0866FF" />
                   <path fill="#FFFFFF" d="M16.67 15.47l.55-3.47h-3.33V9.75c0-.95.46-1.87 1.95-1.87h1.52V4.93s-1.38-.24-2.7-.24c-2.76 0-4.56 1.67-4.56 4.69V12H7.04v3.47h3.06v8.38a12 12 0 0 0 3.79 0v-8.38z" />
                 </svg>
-                Continuer avec Facebook
+                {facebookBusy ? 'Connexion Facebook…' : 'Continuer avec Facebook'}
               </button>
             </div>
             <p id="social-login-status" className="mt-3 text-center text-xs leading-5 text-[#62665d]">
-              Connexion sociale bientôt disponible.
+              Connexion Google bientôt disponible.
             </p>
           </div>
 
