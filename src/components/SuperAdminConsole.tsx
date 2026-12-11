@@ -66,7 +66,7 @@ function StatusIndicator({ configured }: { configured: boolean }) {
 }
 
 export function SuperAdminConsole({ name, onLogout }: { name: string; email: string; onLogout: () => void }) {
-  const [sandbox, setSandbox] = useState<{accountId:string; currency:string|null; writesEnabled:boolean}|null>(null);
+  const [sandbox, setSandbox] = useState<{accountId:string; currency:string|null; writesEnabled:boolean; confirmationConfigured?:boolean; confirmationMatches?:boolean}|null>(null);
   const [sandboxName, setSandboxName] = useState('Campagne de test');
   const [sandboxBusy, setSandboxBusy] = useState(false);
   const [sandboxMessage, setSandboxMessage] = useState('');
@@ -74,7 +74,7 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
   const loadSandbox = async () => {
     setSandboxBusy(true); setSandboxMessage(''); setSandbox(null);
     try {
-      const {data} = await api.get<{accountId:string;currency:string|null;writesEnabled:boolean}>('/admin/marketing/sandbox/status');
+      const {data} = await api.get<{accountId:string;currency:string|null;writesEnabled:boolean;confirmationConfigured?:boolean;confirmationMatches?:boolean}>('/admin/marketing/sandbox/status');
       setSandbox(data);
       const campaigns = await api.get<{campaigns:Array<{id:string;name:string;status:string|null}>}>('/admin/marketing/sandbox/campaigns');
       setSandboxCampaigns(campaigns.data.campaigns);
@@ -263,7 +263,7 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
         <button type="button" disabled={sandboxBusy} onClick={()=>void loadSandbox()} className="rounded-xl bg-[#21152f] px-4 py-2 text-white disabled:opacity-50">Vérifier le compte Sandbox</button>
         {sandbox && <form onSubmit={createSandbox} className="space-y-3">
           <p className="text-sm">Compte configuré : {sandbox.accountId} · {sandbox.currency ?? '—'}</p>
-          {!sandbox.writesEnabled && <p className="text-sm text-amber-700">Confirmez le compte Sandbox dans la configuration serveur.</p>}
+          {!sandbox.writesEnabled && <p className="text-sm text-amber-700">{sandbox.confirmationConfigured === false ? 'Variable META_ADS_SANDBOX_CONFIRMED_ACCOUNT_ID absente ou format invalide sur le serveur.' : sandbox.confirmationMatches === false ? 'La variable de confirmation ne correspond pas au compte configuré.' : 'Confirmation indisponible : vérifiez la version du backend.'}</p>}
           <label className="block text-sm">Nom de campagne<input required maxLength={100} value={sandboxName} onChange={e=>setSandboxName(e.target.value)} className="mt-1 w-full rounded-xl border p-3"/></label>
           <button disabled={sandboxBusy || !sandbox.writesEnabled || !sandboxName.trim()} className="rounded-xl bg-[#21152f] px-4 py-2 text-white disabled:opacity-50">Créer une campagne Sandbox (PAUSED)</button>
         </form>}
