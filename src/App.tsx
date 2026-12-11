@@ -1,3 +1,4 @@
+import { MarketingPanel } from './components/MarketingPanel';
 import { AssistantSettings } from './components/AssistantSettings';
 import { ClientsCrm } from './components/ClientsCrm';
 import { ShopDashboard } from './components/ShopDashboard';
@@ -81,6 +82,7 @@ type Section =
   | 'comments'
   | 'settings'
   | 'billing'
+  | 'marketing'
   | 'meta-imports'
   | 'admin';
 
@@ -91,6 +93,7 @@ interface NavigationItem {
 }
 
 const ownerNavigation: NavigationItem[] = [
+  { id: 'marketing', label: 'Publicités', icon: Sparkles },
   { id: 'dashboard', label: 'Vue d’ensemble', icon: LayoutDashboard },
   { id: 'clients', label: 'Clients CRM', icon: Users },
   { id: 'orders', label: 'Commandes', icon: ClipboardList },
@@ -104,6 +107,7 @@ const ownerNavigation: NavigationItem[] = [
 ];
 
 const sectionContent: Record<Section, { title: string; description: string }> = {
+  marketing: { title: 'AutoWorker Ads', description: 'Préparez vos campagnes Facebook et Instagram sans dépense réelle.' },
   assistant: { title: 'Assistant IA', description: 'Personnalisez le nom, le ton, la langue et les règles commerciales de votre assistant.' },
   clients: { title: 'Clients CRM', description: 'Retrouvez vos contacts, leurs achats et votre suivi commercial.' },
   dashboard: { title: 'Vue d’ensemble', description: 'Suivez vos ventes, vos revenus et l’activité de votre assistant.' },
@@ -704,6 +708,8 @@ function App() {
             <ShopSettingsPanel />
           ) : activeSection === 'billing' ? (
             <BillingPanel />
+          ) : activeSection === 'marketing' && user.role === 'shop_owner' ? (
+            <MarketingPanel key={user.shopId ?? user.id} />
           ) : activeSection === 'meta-imports' ? (
             <MetaPublicationImportsPanel />
           ) : (
