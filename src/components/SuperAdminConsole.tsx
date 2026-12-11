@@ -66,6 +66,33 @@ function StatusIndicator({ configured }: { configured: boolean }) {
 }
 
 export function SuperAdminConsole({ name, onLogout }: { name: string; email: string; onLogout: () => void }) {
+  const [sandbox, setSandbox] = useState<{accountId:string; currency:string|null; writesEnabled:boolean}|null>(null);
+  const [sandboxName, setSandboxName] = useState('Campagne de test');
+  const [sandboxBusy, setSandboxBusy] = useState(false);
+  const [sandboxMessage, setSandboxMessage] = useState('');
+  const [sandboxCampaigns, setSandboxCampaigns] = useState<Array<{id:string;name:string;status:string|null}>>([]);
+  const loadSandbox = async () => {
+    setSandboxBusy(true); setSandboxMessage(''); setSandbox(null);
+    try {
+      const {data} = await api.get<{accountId:string;currency:string|null;writesEnabled:boolean}>('/admin/marketing/sandbox/status');
+      setSandbox(data);
+      const campaigns = await api.get<{campaigns:Array<{id:string;name:string;status:string|null}>}>('/admin/marketing/sandbox/campaigns');
+      setSandboxCampaigns(campaigns.data.campaigns);
+    } catch (e) { setSandboxMessage(getErrorMessage(e)); }
+    finally { setSandboxBusy(false); }
+  };
+  const createSandbox = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!sandbox?.writesEnabled || sandboxBusy || !sandboxName.trim()) return;
+    if (!window.confirm('Créer uniquement une campagne de test PAUSED sur '+sandbox.accountId+' ? Aucun ensemble ni publicité ne sera créé.')) return;
+    setSandboxBusy(true); setSandboxMessage('');
+    try {
+      const {data} = await api.post<{id:string;requestedStatus:string}>('/admin/marketing/sandbox/campaigns', {name:sandboxName,accountId:sandbox.accountId});
+      setSandboxMessage('Campagne créée : '+data.id+' · statut demandé '+data.requestedStatus+'. Actualisez pour vérifier le statut Meta.');
+      setSandbox(null);
+    } catch (e) { setSandboxMessage(getErrorMessage(e)); setSandbox(null); }
+    finally { setSandboxBusy(false); }
+  };
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [users, setUsers] = useState<Array<{id:string; name:string; email:string; role:string; active:boolean}>>([]);
   const [activity, setActivity] = useState<{shops:Array<{_id:string;total:number}>;users:Array<{_id:string;total:number}>}>({shops:[],users:[]});
@@ -166,6 +193,7 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
     { id: 'subscriptions', label: 'Abonnements', icon: CreditCard },
     { id: 'payments', label: 'Paiements', icon: Wallet },
     { id: 'system', label: 'Surveillance', icon: Activity },
+    { id: 'sandbox', label: 'Publicités Sandbox', icon: ShoppingBag },
   ];
   const openTab = (id: string) => { setTab(id); setSearch(''); };
   const initials = name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
@@ -229,6 +257,19 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
         </p>
       )}
 
+      {tab === 'sandbox' && <section className="space-y-4 rounded-2xl border border-slate-200 p-4">
+        <h2 className="font-semibold">Meta Sandbox — Administration</h2>
+        <p className="text-sm text-slate-600">Campagnes de test en pause uniquement. Aucun budget, ensemble de publicités ni diffusion.</p>
+        <button type="button" disabled={sandboxBusy} onClick={()=>void loadSandbox()} className="rounded-xl bg-[#21152f] px-4 py-2 text-white disabled:opacity-50">Vérifier le compte Sandbox</button>
+        {sandbox && <form onSubmit={createSandbox} className="space-y-3">
+          <p className="text-sm">Compte configuré : {sandbox.accountId} · {sandbox.currency ?? '—'}</p>
+          {!sandbox.writesEnabled && <p className="text-sm text-amber-700">Confirmez le compte Sandbox dans la configuration serveur.</p>}
+          <label className="block text-sm">Nom de campagne<input required maxLength={100} value={sandboxName} onChange={e=>setSandboxName(e.target.value)} className="mt-1 w-full rounded-xl border p-3"/></label>
+          <button disabled={sandboxBusy || !sandbox.writesEnabled || !sandboxName.trim()} className="rounded-xl bg-[#21152f] px-4 py-2 text-white disabled:opacity-50">Créer une campagne Sandbox (PAUSED)</button>
+        </form>}
+        {sandboxMessage && <p role="status" className="text-sm [overflow-wrap:anywhere]">{sandboxMessage}</p>}
+        {sandboxCampaigns.map(c=><div key={c.id} className="rounded-xl border p-3 text-sm"><strong>{c.name}</strong><p>{c.id} · {c.status ?? 'Statut inconnu'}</p></div>)}
+      </section>}
       {tab === 'users' && <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 p-4">
         <h2 className="font-semibold">Gestion des utilisateurs</h2>
         <input className="w-full min-w-0 rounded-xl border p-3 text-sm" placeholder="Rechercher un utilisateur" value={search} onChange={e=>setSearch(e.target.value)} />
