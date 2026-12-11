@@ -1,11 +1,14 @@
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api, formatMoney } from '../services/api';
+import { api, formatMoney, fetchProducts, fetchMetaPublicationImports } from '../services/api';
+
+import type { Product, MetaPublicationImport } from '../services/api';
 
 interface Draft {
   _id: string; name: string; objective: string; city: string; platforms: string[];
   dailyBudget: number; duration: number; totalBudget: number;
+  adAccountId?: string; adAccountCurrency?: string; productId?: string; publicationId?: string; totalEurCents?: number; mgaPerEur?: number;
 }
 interface AdAccount { id: string; name: string; currency: string | null; accountStatus: number | null; }
 const errorText = (error: unknown) => {
@@ -14,6 +17,14 @@ const errorText = (error: unknown) => {
 };
 const field = 'w-full rounded-xl border border-slate-200 bg-white p-3 text-sm';
 export function MarketingPanel() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [publications, setPublications] = useState<MetaPublicationImport[]>([]);
+  const [productId, setProductId] = useState('');
+  const [publicationId, setPublicationId] = useState('');
+  const [adAccountId, setAdAccountId] = useState('');
+  const [userToken, setUserToken] = useState('');
+  const [rate, setRate] = useState('');
+  const [contentError, setContentError] = useState('');
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [name, setName] = useState('Promotion produit');
   const [city, setCity] = useState('Antananarivo');
@@ -29,9 +40,10 @@ export function MarketingPanel() {
   const [accountBusy, setAccountBusy] = useState(false);
   const [accountError, setAccountError] = useState('');
   const [accountLoaded, setAccountLoaded] = useState(false);
-  const valid = Number.isSafeInteger(Number(budget)) && Number(budget) > 0 && Number(budget) <= 100000000 && Number.isSafeInteger(Number(duration)) && Number(duration) > 0 && Number(duration) <= 90 && platforms.length > 0 && !!name.trim() && !!city.trim();
+  const valid = Number.isSafeInteger(Number(budget)) && Number(budget) > 0 && Number(budget) <= 100000000 && Number.isSafeInteger(Number(duration)) && Number(duration) > 0 && Number(duration) <= 90 && platforms.length > 0 && !!name.trim() && !!city.trim() && (!rate || (Number.isFinite(Number(rate)) && Number(rate) >= 1 && Number(rate) <= 1000000)) && (!publicationId || publications.some(p => p._id === publicationId && platforms.includes(p.platform)));
   useEffect(() => {
     let active = true;
+    void Promise.all([fetchProducts(), fetchMetaPublicationImports()]).then(([p, posts]) => { if (active) { setProducts(p); setPublications(posts); } }).catch(e => { if (active) setContentError(errorText(e)); });
     void api.get<Draft[]>('/shop/marketing/drafts').then(({ data }) => { if (active) setDrafts(data); }).catch(e => { if (active) setError(errorText(e)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -40,18 +52,18 @@ export function MarketingPanel() {
     if (!valid || busy) return;
     setBusy(true); setError('');
     try {
-      const { data } = await api.post<Draft>('/shop/marketing/drafts', { name, city, objective, platforms, dailyBudget: Number(budget), duration: Number(duration) });
+      const { data } = await api.post<Draft>('/shop/marketing/drafts', { name, city, objective, platforms, dailyBudget: Number(budget), duration: Number(duration), productId, publicationId, adAccountId, ...(adAccountId ? { userAccessToken: userToken } : {}), ...(rate ? { mgaPerEur: Number(rate) } : {}) });
       setDrafts(old => [data, ...old].slice(0, 50));
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   };
   const connectAccounts = () => {
-    setAccountError(''); setAccounts([]); setHasMore(false); setAccountLoaded(false);
+    setAccountError(''); setAdAccountId(''); setUserToken(''); setAccounts([]); setHasMore(false); setAccountLoaded(false);
     if (!window.FB) { setAccountError('Ouvrez les paramètres de la boutique pour initialiser Facebook Login, puis revenez ici.'); return; }
     setAccountBusy(true);
     window.FB.login(response => {
       const token = response.authResponse?.accessToken;
       if (!token) { setAccountError('Autorisation annulée ou refusée.'); setAccountBusy(false); return; }
-      void api.post<{ accounts: AdAccount[]; hasMore: boolean }>('/shop/marketing/ad-accounts', { userAccessToken: token }).then(({ data }) => { setAccounts(data.accounts); setHasMore(data.hasMore); setAccountLoaded(true); }).catch(e => setAccountError(errorText(e))).finally(() => setAccountBusy(false));
+      void api.post<{ accounts: AdAccount[]; hasMore: boolean }>('/shop/marketing/ad-accounts', { userAccessToken: token }).then(({ data }) => { setAccounts(data.accounts); setUserToken(token); setHasMore(data.hasMore); setAccountLoaded(true); }).catch(e => setAccountError(errorText(e))).finally(() => setAccountBusy(false));
     }, { scope: 'ads_read', return_scopes: true });
   };
   return <div className="space-y-5">
@@ -62,11 +74,16 @@ export function MarketingPanel() {
       <button type="button" disabled={accountBusy} onClick={connectAccounts} className="rounded-xl bg-[#1877F2] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{accountBusy ? 'Connexion…' : 'Consulter mes comptes publicitaires'}</button>
       {accountError && <p role="alert" className="text-sm text-red-700">{accountError}</p>}
       {accountLoaded && !accounts.length && <p>Aucun compte accessible.</p>}
-      {accounts.map(a => <div key={a.id} className="rounded-xl border p-3 text-sm"><strong>{a.name}</strong><p>{a.id} · {a.currency ?? 'Devise inconnue'} · {a.accountStatus === 1 ? 'Actif' : 'Statut à vérifier'}</p></div>)}
+      {accounts.map(a => <label key={a.id} className="flex items-center gap-3 rounded-xl border p-3 text-sm"><input type="radio" name="adAccount" disabled={a.accountStatus !== 1 || !a.currency} checked={adAccountId === a.id} onChange={() => setAdAccountId(a.id)}/><span><strong>{a.name}</strong><span className="block">{a.id} · {a.currency ?? 'Devise inconnue'} · {a.accountStatus === 1 ? 'Actif' : 'Statut à vérifier'}</span></span></label>)}
       {hasMore && <p className="text-sm">Seuls les 50 premiers comptes sont affichés.</p>}
     </section>
     <form onSubmit={save} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
       <h2 className="font-bold">Nouvelle campagne simulée</h2>
+      <p className="text-sm text-slate-600">Compte sélectionné : {accounts.find(a => a.id === adAccountId)?.name ?? 'Aucun (simulation locale)'}.</p>
+      {contentError && <p role="alert" className="text-sm text-red-700">{contentError}</p>}
+      <label className="block space-y-1 text-sm">Produit du catalogue<select className={field} value={productId} onChange={e => setProductId(e.target.value)}><option value="">Aucun</option>{products.map(p => <option key={p._id} value={p._id}>{p.name} · {p.stockQuantity} en stock</option>)}</select></label>
+      <label className="block space-y-1 text-sm">Publication existante<select className={field} value={publicationId} onChange={e => setPublicationId(e.target.value)}><option value="">Aucune</option>{publications.filter(p => platforms.includes(p.platform) || p._id === publicationId).map(p => <option key={p._id} value={p._id}>{p.platform} · {(p.caption || p.extractedName || p.sourcePostId).slice(0, 100)}</option>)}</select></label>
+      <label className="block space-y-1 text-sm">Taux indicatif : 1 EUR en Ariary<input type="number" min={1} max={1000000} step="any" placeholder="Saisir un taux vérifié" className={field} value={rate} onChange={e => setRate(e.target.value)}/></label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">Nom<input required maxLength={120} className={field} value={name} onChange={e => setName(e.target.value)} /></label>
         <label className="space-y-1 text-sm">Ville indicative<input required maxLength={120} className={field} value={city} onChange={e => setCity(e.target.value)} /></label>
@@ -75,13 +92,14 @@ export function MarketingPanel() {
         <label className="space-y-1 text-sm">Budget quotidien (Ar)<input required type="number" min={1} max={100000000} step={1} className={field} value={budget} onChange={e => setBudget(e.target.value)} /></label>
         <label className="space-y-1 text-sm">Durée (jours)<input required type="number" min={1} max={90} step={1} className={field} value={duration} onChange={e => setDuration(e.target.value)} /></label>
       </div>
-      <div className="rounded-xl bg-[#f1f3ed] p-4"><p className="text-sm">Budget indicatif total</p><p className="text-2xl font-bold">{valid ? formatMoney(Number(budget) * Number(duration), 'MGA') : '—'}</p><p className="text-sm">Dépenses réelles : 0 Ar. Budget non validé par Meta.</p></div>
+      <div className="rounded-xl bg-[#f1f3ed] p-4"><p className="text-sm">Budget indicatif total</p><p className="text-2xl font-bold">{valid ? formatMoney(Number(budget) * Number(duration), 'MGA') : '—'}</p>{valid && rate && <p className="font-semibold">Équivalent indicatif : {formatMoney(Math.floor(Number(budget) * Number(duration) * 100 / Number(rate)) / 100, 'EUR')}</p>}<p className="text-sm">Taux manuel, hors frais. Dépenses réelles : 0 Ar. Budget non validé par Meta.</p></div>
       <button disabled={!valid || busy || loading} className="rounded-xl bg-[#171914] px-4 py-3 font-semibold text-white disabled:opacity-50">{busy ? 'Enregistrement…' : 'Enregistrer le brouillon'}</button>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </form>
     <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
       <h2 className="font-bold">Mes brouillons</h2>
-      {loading ? <p>Chargement…</p> : !drafts.length ? <p>Aucun brouillon.</p> : drafts.map(d => <article key={d._id} className="rounded-xl border p-4"><strong>{d.name}</strong><p className="text-sm">{d.city} · {d.platforms.join(' / ')} · {d.duration} jours · {d.objective === 'messages' ? 'Messages' : 'Visibilité'}</p><p className="font-semibold">{formatMoney(d.totalBudget, 'MGA')}</p><p className="text-xs text-slate-600">Simulation · 0 Ar dépensé</p></article>)}
+      <p className="text-sm text-slate-600">Création Meta Sandbox verrouillée : le compte de test doit être confirmé. Aucun envoi vers Meta.</p>
+      {loading ? <p>Chargement…</p> : !drafts.length ? <p>Aucun brouillon.</p> : drafts.map(d => <article key={d._id} className="rounded-xl border p-4"><strong>{d.name}</strong><p className="text-sm">{d.city} · {d.platforms.join(' / ')} · {d.duration} jours · {d.objective === 'messages' ? 'Messages' : 'Visibilité'}</p><p className="font-semibold">{formatMoney(d.totalBudget, 'MGA')}</p>{d.totalEurCents !== undefined && <p className="text-sm">{formatMoney(d.totalEurCents / 100, 'EUR')} indicatifs · taux {d.mgaPerEur} Ar/EUR</p>}{d.adAccountId && <p className="text-xs">{d.adAccountId} · {d.adAccountCurrency}</p>}<p className="text-xs text-slate-600">Simulation · 0 Ar dépensé</p></article>)}
     </section>
   </div>;
 }
