@@ -8,6 +8,7 @@ import type { Product, MetaPublicationImport } from '../services/api';
 interface Draft {
   _id: string; name: string; objective: string; city: string; platforms: string[];
   dailyBudget: number; duration: number; totalBudget: number;
+  sandboxStage?:string; sandboxPendingStep?:string; sandboxCampaignId?:string; sandboxAdSetId?:string; sandboxCreativeId?:string; sandboxAdId?:string;
   status?: string; country?: string; ageMin?: number; ageMax?: number; creativeText?: string;
   adAccountId?: string; adAccountCurrency?: string; productId?: string; publicationId?: string; totalEurCents?: number; mgaPerEur?: number;
 }
@@ -42,6 +43,10 @@ export function MarketingPanel() {
   const [notice,setNotice]=useState('');
   const [overview,setOverview]=useState<{rows:Array<{status:string;count:number;plannedBudget:number}>}|null>(null);
   const refresh=async()=>{const [d,o]=await Promise.all([api.get<Draft[]>('/shop/marketing/drafts'),api.get<NonNullable<typeof overview>>('/shop/marketing/overview')]);setDrafts(d.data);setOverview(o.data);};
+  const [sandbox,setSandbox]=useState<{enabled:boolean;accountId:string|null}|null>(null);
+  const [metrics,setMetrics]=useState<Record<string,{hasData:boolean;status:string|null;impressions:number|null;reach:number|null;clicks:number|null;spend:number|null;ctr:number|null;cpc:number|null;cpm:number|null}>>({});
+  const [fee,setFee]=useState('10');
+  const [fxDate,setFxDate]=useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -56,6 +61,7 @@ export function MarketingPanel() {
     void Promise.all([fetchProducts(), fetchMetaPublicationImports()]).then(([p, posts]) => { if (active) { setProducts(p); setPublications(posts); } }).catch(e => { if (active) setContentError(errorText(e)); });
     void api.get<Draft[]>('/shop/marketing/drafts').then(({ data }) => { if (active) setDrafts(data); }).catch(e => { if (active) setError(errorText(e)); }).finally(() => { if (active) setLoading(false); });
     void api.get<NonNullable<typeof overview>>('/shop/marketing/overview').then(({data})=>{if(active)setOverview(data);}).catch(e=>{if(active)setError(errorText(e));});
+    void api.get<NonNullable<typeof sandbox>>('/shop/marketing/sandbox').then(({data})=>{if(active)setSandbox(data);}).catch(e=>{if(active)setContentError(errorText(e));});
     return () => { active = false; };
   }, []);
   const save = async (event: FormEvent<HTMLFormElement>) => {
@@ -72,6 +78,32 @@ export function MarketingPanel() {
   };
   const edit=(d:Draft)=>{setEditing(d._id);setName(d.name);setCity(d.city);setObjective(d.objective);setPlatforms(d.platforms);setCountry(d.country??'MG');setAgeMin(String(d.ageMin??18));setAgeMax(String(d.ageMax??65));setCreativeText(d.creativeText??'');setBudget(String(d.dailyBudget));setDuration(String(d.duration));setRate(d.mgaPerEur?String(d.mgaPerEur):'');setProductId('');setPublicationId('');setNotice('Modification locale : produit, publication et compte restent inchangés.');};
   const act=async(d:Draft,action:string)=>{if(busy)return;setBusy(true);setError('');setNotice('');try{await api.post('/shop/marketing/drafts/'+d._id+'/actions',{action});if(editing===d._id)setEditing(null);setNotice('Action enregistrée en simulation. Aucune diffusion.');await refresh();}catch(e){setError(errorText(e));}finally{setBusy(false);}};
+  const advance=async(d:Draft)=>{
+    if(busy||!userToken||!sandbox?.enabled)return;
+    if(!window.confirm('Créer uniquement le prochain objet dans votre compte Sandbox dédié, sans diffusion ?'))return;
+    setBusy(true);setError('');setNotice('');
+    try{const {data}=await api.post<{stage:string}>('/shop/marketing/drafts/'+d._id+'/sandbox',{userAccessToken:userToken});setNotice('Étape Meta confirmée : '+data.stage+'. Aucune activation.');}
+    catch(e){setError(errorText(e));}
+    finally{try{await refresh();}catch(e){setError(errorText(e));}setBusy(false);}
+  };
+  const readMetrics=async(d:Draft)=>{
+    if(busy||!userToken)return;setBusy(true);setError('');
+    try{const {data}=await api.post<(typeof metrics)[string]>('/shop/marketing/drafts/'+d._id+'/insights',{userAccessToken:userToken});setMetrics(old=>({...old,[d._id]:data}));}
+    catch(e){setMetrics(old=>{const next={...old};delete next[d._id];return next;});setError(errorText(e));}
+    finally{setBusy(false);}
+  };
+  const suggest=async()=>{
+    if(busy||!productId)return;setBusy(true);setError('');
+    try{const {data}=await api.post<{text:string}>('/shop/marketing/suggest-content',{productId,objective});setCreativeText(data.text);setNotice('Suggestion IA à relire. Aucun contenu publié.');}catch(e){setError(errorText(e));}finally{setBusy(false);}
+  };
+  const loadRate=async()=>{
+    if(busy)return;setBusy(true);setError('');
+    try{const {data}=await axios.get<{result:string;base_code:string;rates?:{MGA?:number};time_last_update_unix?:number}>('https://open.er-api.com/v6/latest/EUR',{timeout:10000});
+      const v=data.rates?.MGA;
+      if(data.result!=='success'||data.base_code!=='EUR'||typeof v!=='number'||!Number.isFinite(v)||v<1||v>1000000||typeof data.time_last_update_unix!=='number'||Date.now()-data.time_last_update_unix*1000>172800000||data.time_last_update_unix*1000>Date.now()+300000)throw new Error('Taux non valide');
+      setRate(String(v));setFxDate(new Date(data.time_last_update_unix*1000).toLocaleString('fr-FR'));
+    }catch{setError('Taux automatique indisponible. Vous pouvez saisir un taux manuel vérifié.');}finally{setBusy(false);}
+  };
   const connectAccounts = () => {
     setAccountError(''); setAdAccountId(''); setUserToken(''); setAccounts([]); setHasMore(false); setAccountLoaded(false);
     if (!window.FB) { setAccountError('Ouvrez les paramètres de la boutique pour initialiser Facebook Login, puis revenez ici.'); return; }
@@ -80,14 +112,14 @@ export function MarketingPanel() {
       const token = response.authResponse?.accessToken;
       if (!token) { setAccountError('Autorisation annulée ou refusée.'); setAccountBusy(false); return; }
       void api.post<{ accounts: AdAccount[]; hasMore: boolean }>('/shop/marketing/ad-accounts', { userAccessToken: token }).then(({ data }) => { setAccounts(data.accounts); setUserToken(token); setHasMore(data.hasMore); setAccountLoaded(true); }).catch(e => setAccountError(errorText(e))).finally(() => setAccountBusy(false));
-    }, { scope: 'ads_read', return_scopes: true });
+    }, { scope: sandbox?.enabled ? 'ads_read,ads_management' : 'ads_read', return_scopes: true });
   };
   return <div className="space-y-5">
-    <div className="rounded-2xl border border-lime-200 bg-lime-50 p-4 text-sm text-slate-800"><strong>Mode simulation</strong> — Aucun paiement, aucune diffusion et aucune création de publicité chez Meta.</div>
+    <div className="rounded-2xl border border-lime-200 bg-lime-50 p-4 text-sm text-slate-800"><strong>Mode Sandbox / simulation</strong> — Aucun paiement ni diffusion. Les écritures Meta de test exigent un compte dédié confirmé.</div>
     <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[['Brouillons',overview?.rows.find(r=>r.status==='DRAFT')?.count??0],['Préparées',overview?.rows.find(r=>r.status==='PAUSED')?.count??0],['Archivées',overview?.rows.find(r=>r.status==='ARCHIVED')?.count??0],['Dépenses réelles','0 Ar']].map(([label,value])=><div key={String(label)} className="rounded-2xl border bg-white p-4"><p className="text-sm text-slate-600">{label}</p><p className="text-2xl font-bold">{overview||label==='Dépenses réelles'?value:'—'}</p></div>)}</section>
     <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
       <h2 className="font-bold">Comptes publicitaires Meta</h2>
-      <p className="text-sm text-slate-600">Autorisation de lecture uniquement. La connexion Facebook existante n’est pas modifiée.</p>
+      <p className="text-sm text-slate-600">{sandbox?.enabled?'Compte Sandbox dédié confirmé administrativement : autorisez la lecture et la gestion de test.':'Lecture uniquement : aucun compte Sandbox dédié confirmé.'} La connexion Facebook existante n’est pas modifiée.</p>
       <button type="button" disabled={accountBusy} onClick={connectAccounts} className="rounded-xl bg-[#1877F2] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{accountBusy ? 'Connexion…' : 'Consulter mes comptes publicitaires'}</button>
       {accountError && <p role="alert" className="text-sm text-red-700">{accountError}</p>}
       {accountLoaded && !accounts.length && <p>Aucun compte accessible.</p>}
@@ -100,7 +132,9 @@ export function MarketingPanel() {
       {contentError && <p role="alert" className="text-sm text-red-700">{contentError}</p>}
       <label className="block space-y-1 text-sm">Produit du catalogue<select className={field} disabled={!!editing} value={productId} onChange={e => setProductId(e.target.value)}><option value="">Aucun</option>{products.map(p => <option key={p._id} value={p._id}>{p.name} · {p.stockQuantity} en stock</option>)}</select></label>
       <label className="block space-y-1 text-sm">Publication existante<select className={field} disabled={!!editing} value={publicationId} onChange={e => setPublicationId(e.target.value)}><option value="">Aucune</option>{publications.filter(p => platforms.includes(p.platform) || p._id === publicationId).map(p => <option key={p._id} value={p._id}>{p.platform} · {(p.caption || p.extractedName || p.sourcePostId).slice(0, 100)}</option>)}</select></label>
-      <label className="block space-y-1 text-sm">Taux indicatif : 1 EUR en Ariary<input type="number" min={1} max={1000000} step="any" placeholder="Saisir un taux vérifié" className={field} value={rate} onChange={e => setRate(e.target.value)}/></label>
+      <label className="block space-y-1 text-sm">Taux indicatif : 1 EUR en Ariary<input type="number" min={1} max={1000000} step="any" placeholder="Saisir un taux vérifié" className={field} value={rate} onChange={e => {setRate(e.target.value);setFxDate('');}}/></label>
+      <button type="button" disabled={busy} onClick={()=>void loadRate()} className="rounded-full border px-4 py-2 text-sm">Récupérer le taux indicatif du jour</button>
+      {fxDate&&<p className="text-xs">Mis à jour : {fxDate} · <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">Rates By Exchange Rate API</a>. Vérifier le taux avant enregistrement.</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">Nom<input required maxLength={120} className={field} value={name} onChange={e => setName(e.target.value)} /></label>
         <label className="space-y-1 text-sm">Ville indicative<input required maxLength={120} className={field} value={city} onChange={e => setCity(e.target.value)} /></label>
@@ -113,8 +147,10 @@ export function MarketingPanel() {
         <label className="space-y-1 text-sm">Durée (jours)<input required type="number" min={1} max={90} step={1} className={field} value={duration} onChange={e => setDuration(e.target.value)} /></label>
       </div>
       <label className="block space-y-1 text-sm">Texte publicitaire (aperçu local)<textarea maxLength={2000} rows={4} value={creativeText} onChange={e=>setCreativeText(e.target.value)} className={field}/></label>
+      <button type="button" disabled={busy||!productId||!!editing} onClick={()=>void suggest()} className="rounded-full border px-4 py-2 text-sm">Proposer un texte avec l'IA</button>
       {creativeText.trim()&&<div className="rounded-xl border p-4"><p className="text-xs text-slate-500">Aperçu non publié</p><p className="whitespace-pre-wrap break-words">{creativeText}</p></div>}
-      <div className="rounded-xl bg-[#f1f3ed] p-4"><p className="text-sm">Budget indicatif total</p><p className="text-2xl font-bold">{valid ? formatMoney(Number(budget) * Number(duration), 'MGA') : '—'}</p>{valid && rate && <p className="font-semibold">Équivalent indicatif : {formatMoney(Math.floor(Number(budget) * Number(duration) * 100 / Number(rate)) / 100, 'EUR')}</p>}<p className="text-sm">Taux manuel, hors frais. Dépenses réelles : 0 Ar. Budget non validé par Meta.</p></div>
+      <div className="rounded-xl bg-[#f1f3ed] p-4"><p className="text-sm">Budget indicatif total</p><p className="text-2xl font-bold">{valid ? formatMoney(Number(budget) * Number(duration), 'MGA') : '—'}</p>{valid && rate && <p className="font-semibold">Équivalent indicatif : {formatMoney(Math.floor(Number(budget) * Number(duration) * 100 / Number(rate)) / 100, 'EUR')}</p>}<p className="text-sm">Taux indicatif, hors frais. Dépenses réelles : 0 Ar. Budget non validé par Meta.</p></div>
+      <div className="rounded-xl border p-4 space-y-2"><label className="block text-sm">Simulation de frais de gestion (%)<input className={field} type="number" min={0} max={100} value={fee} onChange={e=>setFee(e.target.value)}/></label><p className="text-sm">Frais indicatifs : {valid&&fee!==''&&Number(fee)>=0&&Number(fee)<=100?formatMoney(Math.round(Number(budget)*Number(duration)*Number(fee)/100),'MGA'):'—'}. Aucun prélèvement ni facture.</p></div>
       <button disabled={!valid || busy || loading} className="rounded-xl bg-[#171914] px-4 py-3 font-semibold text-white disabled:opacity-50">{busy ? 'Enregistrement…' : editing?'Enregistrer les modifications':'Enregistrer le brouillon'}</button>
       {editing&&<button type="button" disabled={busy} onClick={()=>{setEditing(null);setNotice('Modification annulée.');}} className="rounded-full border px-4 py-2">Annuler la modification</button>}
       {notice&&<p role="status" className="text-sm">{notice}</p>}
@@ -122,8 +158,15 @@ export function MarketingPanel() {
     </form>
     <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
       <h2 className="font-bold">Mes campagnes simulées</h2>
-      <p className="text-sm text-slate-600">Les actions ci-dessous sont locales à votre boutique. PAUSED signifie préparée en simulation, pas créée chez Meta.</p>
-      {loading ? <p>Chargement…</p> : !drafts.length ? <p>Aucun brouillon.</p> : drafts.map(d => <article key={d._id} className="rounded-xl border p-4"><strong>{d.name}</strong><p className="text-sm">{d.city} · {d.platforms.join(' / ')} · {d.duration} jours · {objectives[d.objective]??d.objective}</p><p className="font-semibold">{formatMoney(d.totalBudget, 'MGA')}</p>{d.totalEurCents !== undefined && <p className="text-sm">{formatMoney(d.totalEurCents / 100, 'EUR')} indicatifs · taux {d.mgaPerEur} Ar/EUR</p>}{d.adAccountId && <p className="text-xs">{d.adAccountId} · {d.adAccountCurrency}</p>}<p className="text-xs text-slate-600">Simulation · {d.status??'DRAFT'} · 0 Ar dépensé · {d.country??'MG'} · {d.ageMin??18}–{d.ageMax??65} ans</p><div className="mt-3 flex flex-wrap gap-2">{(d.status??'DRAFT')==='DRAFT'&&<><button type="button" disabled={busy} onClick={()=>edit(d)} className="rounded-full border px-3 py-2 text-sm">Modifier</button><button type="button" disabled={busy} onClick={()=>void act(d,'prepare')} className="rounded-full border px-3 py-2 text-sm">Préparer (PAUSED)</button></>}{d.status==='PAUSED'&&<button type="button" disabled={busy} onClick={()=>void act(d,'reopen')} className="rounded-full border px-3 py-2 text-sm">Revenir au brouillon</button>}<button type="button" disabled={busy} onClick={()=>void act(d,'duplicate')} className="rounded-full border px-3 py-2 text-sm">Dupliquer</button><button type="button" disabled={busy} onClick={()=>void act(d,d.status==='ARCHIVED'?'restore':'archive')} className="rounded-full border px-3 py-2 text-sm">{d.status==='ARCHIVED'?'Restaurer':'Archiver'}</button></div></article>)}
+      <p className="text-sm text-slate-600">PAUSED local signifie préparée. Le parcours Meta est séparé : visibilité, Facebook uniquement, publication de la Page de test, compte EUR dédié et durée de 1 à 30 jours.</p>
+      {loading ? <p>Chargement…</p> : !drafts.length ? <p>Aucun brouillon.</p> : drafts.map(d => <article key={d._id} className="rounded-xl border p-4"><strong>{d.name}</strong><p className="text-sm">{d.city} · {d.platforms.join(' / ')} · {d.duration} jours · {objectives[d.objective]??d.objective}</p><p className="font-semibold">{formatMoney(d.totalBudget, 'MGA')}</p>{d.totalEurCents !== undefined && <p className="text-sm">{formatMoney(d.totalEurCents / 100, 'EUR')} indicatifs · taux {d.mgaPerEur} Ar/EUR</p>}{d.adAccountId && <p className="text-xs">{d.adAccountId} · {d.adAccountCurrency}</p>}<p className="text-xs text-slate-600">Simulation · {d.status??'DRAFT'} · 0 Ar dépensé · {d.country??'MG'} · {d.ageMin??18}–{d.ageMax??65} ans</p><div className="mt-3 flex flex-wrap gap-2">{(d.status??'DRAFT')==='DRAFT'&&<><button type="button" disabled={busy} onClick={()=>edit(d)} className="rounded-full border px-3 py-2 text-sm">Modifier</button><button type="button" disabled={busy} onClick={()=>void act(d,'prepare')} className="rounded-full border px-3 py-2 text-sm">Préparer (PAUSED)</button></>}{d.status==='PAUSED'&&(!d.sandboxStage||d.sandboxStage==='NONE')&&<button type="button" disabled={busy} onClick={()=>void act(d,'reopen')} className="rounded-full border px-3 py-2 text-sm">Revenir au brouillon</button>}<button type="button" disabled={busy} onClick={()=>void act(d,'duplicate')} className="rounded-full border px-3 py-2 text-sm">Dupliquer</button><button type="button" disabled={busy} onClick={()=>void act(d,d.status==='ARCHIVED'?'restore':'archive')} className="rounded-full border px-3 py-2 text-sm">{d.status==='ARCHIVED'?'Restaurer':'Archiver'}</button></div>
+      {d.status==='PAUSED'&&<div className="mt-3 space-y-2 border-t pt-3"><p className="text-sm font-semibold">Parcours Meta : {d.sandboxStage??'NONE'}</p><p className="text-xs">Campagne → Ad Set → Creative → annonce PAUSED. Le texte IA n'est pas appliqué à une publication existante.</p>
+      {d.sandboxStage==='PENDING'?<p role="status" className="text-sm text-amber-800">Étape {d.sandboxPendingStep} non confirmée. Vérification administrateur nécessaire avant toute nouvelle tentative.</p>:d.sandboxStage==='AD'?<p className="text-sm">Annonce créée, statut demandé PAUSED.</p>:<button type="button" disabled={busy||!sandbox?.enabled||!userToken||d.adAccountId!==sandbox.accountId||d.objective!=='awareness'||d.platforms.length!==1||d.platforms[0]!=='facebook'||!d.publicationId||!d.totalEurCents||d.totalEurCents>100000||d.duration>30} onClick={()=>void advance(d)} className="rounded-full border px-4 py-2 text-sm disabled:opacity-50">Créer l'étape suivante Sandbox</button>}
+      {!sandbox?.enabled&&<p className="text-xs">Compte de test individuel non configuré. Simulation uniquement.</p>}
+      </div>}
+      {d.sandboxCampaignId&&<div className="mt-3 space-y-2"><p className="text-xs break-all">Campagne Meta : {d.sandboxCampaignId}</p><button type="button" disabled={busy||!userToken||!sandbox?.enabled} onClick={()=>void readMetrics(d)} className="rounded-full border px-4 py-2 text-sm">Lire les statistiques Sandbox</button>
+      {metrics[d._id]&&<div className="text-xs space-y-1"><p>Statut Meta : {metrics[d._id].status??'—'} · données test sur 30 jours</p>{metrics[d._id].hasData?<p>Impressions : {metrics[d._id].impressions??'—'} · Portée : {metrics[d._id].reach??'—'} · Clics : {metrics[d._id].clicks??'—'} · Dépenses : {metrics[d._id].spend??'—'} EUR · CTR : {metrics[d._id].ctr??'—'} % · CPC : {metrics[d._id].cpc??'—'} EUR · CPM : {metrics[d._id].cpm??'—'} EUR</p>:<p>Aucune donnée retournée.</p>}</div>}</div>}
+      </article>)}
     </section>
   </div>;
 }
