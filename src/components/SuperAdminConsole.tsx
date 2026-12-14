@@ -88,8 +88,39 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
     } catch(e) {setSandboxMessage(getErrorMessage(e));setSandbox(null);}
     finally {setSandboxBusy(false);}
   };
+  const [assets,setAssets]=useState<{pageId:string|null;creatives:Array<{id:string;name:string;postId:string|null}>;ads:Array<{id:string;name:string;status:string|null;effectiveStatus:string|null}>;hasMore:boolean}|null>(null);
+  const [insights,setInsights]=useState<{currency:string|null;hasData:boolean;impressions:number|null;reach:number|null;clicks:number|null;spend:number|null;ctr:number|null;recommendation:string}|null>(null);
+  const [creativeName,setCreativeName]=useState('Contenu de test');
+  const [postId,setPostId]=useState('');
+  const [adName,setAdName]=useState('Annonce de test');
+  const [adSetId,setAdSetId]=useState('');
+  const [creativeId,setCreativeId]=useState('');
+  const [assetError,setAssetError]=useState('');
+  const [feeRate,setFeeRate]=useState('10');
+  const loadAssets=async()=>{
+    setAssetError('');setAssets(null);setInsights(null);
+    const results=await Promise.allSettled([
+      api.get<NonNullable<typeof assets>>('/admin/marketing/sandbox/assets'),
+      api.get<NonNullable<typeof insights>>('/admin/marketing/sandbox/insights')
+    ]);
+    if(results[0].status==='fulfilled')setAssets(results[0].value.data);
+    if(results[1].status==='fulfilled')setInsights(results[1].value.data);
+    setAssetError(results.filter(r=>r.status==='rejected').map(r=>r.status==='rejected'?getErrorMessage(r.reason):'').join(' · '));
+  };
+  const createAsset=async(event:FormEvent<HTMLFormElement>,kind:'creatives'|'ads')=>{
+    event.preventDefault();
+    if(!sandbox?.writesEnabled||sandboxBusy||!assets?.pageId)return;
+    if(!window.confirm(kind==='ads'?'Créer une annonce Sandbox PAUSED, sans diffusion ?':'Créer le contenu à partir de la publication de la Page de test ?'))return;
+    setSandboxBusy(true);setSandboxMessage('');
+    try{
+      const {data}=await api.post<{id:string;requestedStatus?:string}>('/admin/marketing/sandbox/'+kind,{accountId:sandbox.accountId,...(kind==='ads'?{name:adName,adSetId,creativeId}:{name:creativeName,postId:postId.trim()})});
+      setSandboxMessage('Objet créé : '+data.id+(data.requestedStatus?' · statut demandé '+data.requestedStatus:'')+'. Vérifiez la liste.');
+      await loadAssets();
+    }catch(e){setSandboxMessage(getErrorMessage(e));setSandbox(null);}
+    finally{setSandboxBusy(false);}
+  };
   const loadSandbox = async () => {
-    setSandboxBusy(true); setSandboxMessage(''); setSandbox(null);
+    setSandboxBusy(true); setSandboxMessage(''); setSandbox(null); setAssets(null); setInsights(null); setSandboxCampaigns([]); setAdSets([]); setAdSetId(''); setCreativeId('');
     try {
       const {data} = await api.get<{accountId:string;currency:string|null;writesEnabled:boolean;confirmationConfigured?:boolean;confirmationMatches?:boolean}>('/admin/marketing/sandbox/status');
       setSandbox(data);
@@ -97,6 +128,7 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
       setSandboxCampaigns(campaigns.data.campaigns);
       const sets=await api.get<{adSets:typeof adSets}>('/admin/marketing/sandbox/adsets');
       setAdSets(sets.data.adSets);
+      await loadAssets();
     } catch (e) { setSandboxMessage(getErrorMessage(e)); }
     finally { setSandboxBusy(false); }
   };
@@ -278,7 +310,7 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
 
       {tab === 'sandbox' && <section className="space-y-4 rounded-2xl border border-slate-200 p-4">
         <h2 className="font-semibold">Meta Sandbox — Administration</h2>
-        <p className="text-sm text-slate-600">Campagnes et ensembles de test en pause uniquement. Budget fictif, aucune publicité ni diffusion.</p>
+        <p className="text-sm text-slate-600">Campagnes, ensembles et annonces de test en pause uniquement. Budget fictif, aucune diffusion.</p>
         <button type="button" disabled={sandboxBusy} onClick={()=>void loadSandbox()} className="rounded-xl bg-[#21152f] px-4 py-2 text-white disabled:opacity-50">Vérifier le compte Sandbox</button>
         {sandbox && <form onSubmit={createSandbox} className="space-y-3">
           <p className="text-sm">Compte configuré : {sandbox.accountId} · {sandbox.currency ?? '—'}</p>
@@ -299,6 +331,41 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
           <button disabled={sandboxBusy||!sandbox.writesEnabled||sandbox.currency!=='EUR'||!adSetForm.campaignId||!adSetForm.platforms.length||totalEur<=0||totalEur>1000} className="rounded-xl bg-[#21152f] px-4 py-2 text-white disabled:opacity-50">Créer Ad Set Sandbox (PAUSED)</button>
         </form>}
         {adSets.map(a=><div key={a.id} className="rounded-xl border p-3 text-sm"><strong>{a.name}</strong><p>Ad Set {a.id} · {a.status ?? '—'} · {a.lifetimeBudget ?? '—'} centimes</p></div>)}
+        {sandbox && <div className="space-y-4">
+          <section className="space-y-3 rounded-2xl border p-4">
+            <h3 className="font-bold">Contenus publicitaires (Ad Creatives)</h3>
+            <p className="text-sm">Page de test : {assets?.pageId ?? 'Non configurée ou indisponible'}. Utilisez une publication Facebook existante de cette Page.</p>
+            <form onSubmit={e=>void createAsset(e,'creatives')} className="space-y-3">
+              <label className="block text-sm">Nom<input required maxLength={80} value={creativeName} onChange={e=>setCreativeName(e.target.value)} className="mt-1 w-full rounded-xl border p-3"/></label>
+              <label className="block text-sm">ID publication (PAGE_ID_POST_ID)<input required value={postId} onChange={e=>setPostId(e.target.value)} className="mt-1 w-full rounded-xl border p-3"/></label>
+              <button disabled={sandboxBusy||!sandbox.writesEnabled||!assets?.pageId||!postId.trim().startsWith(assets.pageId+'_')} className="rounded-xl bg-[#21152f] px-4 py-2 text-white disabled:opacity-50">Créer le contenu Sandbox</button>
+            </form>
+            {assets?.creatives.map(c=><p key={c.id} className="text-sm break-all">{c.name} · {c.id}</p>)}
+          </section>
+          <section className="space-y-3 rounded-2xl border p-4">
+            <h3 className="font-bold">Nouvelle annonce (Ad)</h3>
+            <form onSubmit={e=>void createAsset(e,'ads')} className="space-y-3">
+              <label className="block text-sm">Nom<input required maxLength={80} value={adName} onChange={e=>setAdName(e.target.value)} className="mt-1 w-full rounded-xl border p-3"/></label>
+              <label className="block text-sm">Ad Set PAUSED<select required value={adSetId} onChange={e=>setAdSetId(e.target.value)} className="mt-1 w-full rounded-xl border p-3"><option value="">Sélectionner</option>{adSets.filter(a=>a.status==='PAUSED'&&a.name.startsWith('[AutoWorker TEST] ')).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+              <label className="block text-sm">Contenu<select required value={creativeId} onChange={e=>setCreativeId(e.target.value)} className="mt-1 w-full rounded-xl border p-3"><option value="">Sélectionner</option>{assets?.creatives.filter(c=>c.name.startsWith('[AutoWorker TEST] ')&&assets.pageId&&c.postId?.startsWith(assets.pageId+'_')).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+              <button disabled={sandboxBusy||!sandbox.writesEnabled||!assets?.pageId||!adSetId||!creativeId} className="rounded-xl bg-[#21152f] px-4 py-2 text-white disabled:opacity-50">Créer annonce Sandbox (PAUSED)</button>
+            </form>
+            {assets?.ads.map(a=><p key={a.id} className="text-sm break-all">{a.name} · {a.id} · {a.status??'—'} · état effectif {a.effectiveStatus??'—'}</p>)}
+            {assets?.hasMore&&<p className="text-xs">Liste limitée aux 25 premiers objets de chaque type.</p>}
+          </section>
+          <section className="space-y-3 rounded-2xl border p-4">
+            <h3 className="font-bold">Statistiques Sandbox — 30 derniers jours</h3>
+            <p className="text-sm text-slate-600">Données de test, non représentatives des performances réelles.</p>
+            {insights?.hasData ? <div className="grid gap-2 sm:grid-cols-2">{[['Impressions',insights.impressions],['Portée',insights.reach],['Clics',insights.clicks],['Dépenses de test',insights.spend===null?null:insights.spend+' '+(insights.currency??'')],['CTR',insights.ctr===null?null:insights.ctr.toFixed(2)+' %']].map(([label,value])=><div key={String(label)} className="rounded-xl bg-slate-50 p-3"><p className="text-xs">{label}</p><p className="font-bold">{value??'—'}</p></div>)}</div>:<p className="text-sm">Aucune statistique disponible ou lecture non confirmée.</p>}
+            {insights&&<p className="text-sm">{insights.recommendation}</p>}
+            {assetError&&<p role="alert" className="text-sm text-red-700">{assetError}</p>}
+          </section>
+          <section className="space-y-3 rounded-2xl border p-4">
+            <h3 className="font-bold">Simulation de frais AutoWorker</h3>
+            <label className="block text-sm">Frais de gestion indicatifs (%)<input type="number" min={0} max={100} step="any" value={feeRate} onChange={e=>setFeeRate(e.target.value)} className="mt-1 w-full rounded-xl border p-3"/></label>
+            <p className="text-sm">Frais estimés : {feeRate!==''&&Number(feeRate)>=0&&Number(feeRate)<=100&&Number.isFinite(totalMga)?Math.round(Math.max(0,totalMga)*Number(feeRate)/100).toLocaleString('fr-FR'):'—'} Ar. Aucun prélèvement, aucune facture.</p>
+          </section>
+        </div>}
         {sandboxMessage && <p role="status" className="text-sm [overflow-wrap:anywhere]">{sandboxMessage}</p>}
         {sandboxCampaigns.map(c=><div key={c.id} className="rounded-xl border p-3 text-sm"><strong>{c.name}</strong><p>{c.id} · {c.status ?? 'Statut inconnu'}</p></div>)}
       </section>}
