@@ -96,16 +96,25 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
   const [adSetId,setAdSetId]=useState('');
   const [creativeId,setCreativeId]=useState('');
   const [assetError,setAssetError]=useState('');
+  const [insightsError,setInsightsError]=useState('');
+  const [insightsBusy,setInsightsBusy]=useState(false);
+  const refreshInsights=async()=>{
+    setInsightsBusy(true);setInsightsError('');setInsights(null);
+    try {const {data}=await api.get<NonNullable<typeof insights>>('/admin/marketing/sandbox/insights');setInsights(data);}
+    catch(e){setInsightsError(getErrorMessage(e));}
+    finally{setInsightsBusy(false);}
+  };
   const [feeRate,setFeeRate]=useState('10');
   const loadAssets=async()=>{
-    setAssetError('');setAssets(null);setInsights(null);
+    setAssetError('');setInsightsError('');setAssets(null);setInsights(null);
     const results=await Promise.allSettled([
       api.get<NonNullable<typeof assets>>('/admin/marketing/sandbox/assets'),
       api.get<NonNullable<typeof insights>>('/admin/marketing/sandbox/insights')
     ]);
     if(results[0].status==='fulfilled')setAssets(results[0].value.data);
     if(results[1].status==='fulfilled')setInsights(results[1].value.data);
-    setAssetError(results.filter(r=>r.status==='rejected').map(r=>r.status==='rejected'?getErrorMessage(r.reason):'').join(' · '));
+    if(results[0].status==='rejected')setAssetError(getErrorMessage(results[0].reason));
+    if(results[1].status==='rejected')setInsightsError(getErrorMessage(results[1].reason));
   };
   const createAsset=async(event:FormEvent<HTMLFormElement>,kind:'creatives'|'ads')=>{
     event.preventDefault();
@@ -355,9 +364,11 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
           </section>
           <section className="space-y-3 rounded-2xl border p-4">
             <h3 className="font-bold">Statistiques Sandbox — 30 derniers jours</h3>
+            <button type="button" disabled={insightsBusy||sandboxBusy} onClick={()=>void refreshInsights()} className="rounded-xl border px-4 py-2 text-sm font-semibold disabled:opacity-50">{insightsBusy?'Actualisation…':'Actualiser les statistiques'}</button>
             <p className="text-sm text-slate-600">Données de test, non représentatives des performances réelles.</p>
-            {insights?.hasData ? <div className="grid gap-2 sm:grid-cols-2">{[['Impressions',insights.impressions],['Portée',insights.reach],['Clics',insights.clicks],['Dépenses de test',insights.spend===null?null:insights.spend+' '+(insights.currency??'')],['CTR',insights.ctr===null?null:insights.ctr.toFixed(2)+' %']].map(([label,value])=><div key={String(label)} className="rounded-xl bg-slate-50 p-3"><p className="text-xs">{label}</p><p className="font-bold">{value??'—'}</p></div>)}</div>:<p className="text-sm">Aucune statistique disponible ou lecture non confirmée.</p>}
+            {insights?.hasData ? <div className="grid gap-2 sm:grid-cols-2">{[['Impressions',insights.impressions],['Portée',insights.reach],['Clics',insights.clicks],['Dépenses de test',insights.spend===null?null:insights.spend+' '+(insights.currency??'')],['CTR',insights.ctr===null?null:insights.ctr.toFixed(2)+' %']].map(([label,value])=><div key={String(label)} className="rounded-xl bg-slate-50 p-3"><p className="text-xs">{label}</p><p className="font-bold">{value??'—'}</p></div>)}</div>:<p className="text-sm">{insightsBusy||sandboxBusy?'Chargement des statistiques…':insightsError?'Statistiques indisponibles : lecture non confirmée.':insights?'Aucune donnée retournée par Meta pour cette période.':'Statistiques non chargées.'}</p>}
             {insights&&<p className="text-sm">{insights.recommendation}</p>}
+            {insightsError&&<p role="status" className="text-sm text-amber-800">{insightsError}</p>}
             {assetError&&<p role="alert" className="text-sm text-red-700">{assetError}</p>}
           </section>
           <section className="space-y-3 rounded-2xl border p-4">
