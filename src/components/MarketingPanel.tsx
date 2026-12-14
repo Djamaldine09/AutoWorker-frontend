@@ -12,7 +12,7 @@ interface Draft {
   status?: string; country?: string; ageMin?: number; ageMax?: number; creativeText?: string;
   adAccountId?: string; adAccountCurrency?: string; productId?: string; publicationId?: string; totalEurCents?: number; mgaPerEur?: number;
 }
-interface LinkedOrder {_id:string;totalAmount:number;currency:string;status:string;paymentStatus?:string}
+interface LinkedOrder {_id:string;totalAmount:number;currency:'MGA'|'EUR';status:string;paymentStatus?:string}
 interface OrderAssociations {linked:LinkedOrder[];available:LinkedOrder[];verifiedOrders:number;totals:{MGA:number;EUR:number}}
 interface AdAccount { id: string; name: string; currency: string | null; accountStatus: number | null; }
 const errorText = (error: unknown) => {
