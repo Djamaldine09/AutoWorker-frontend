@@ -12,6 +12,8 @@ interface Draft {
   status?: string; country?: string; ageMin?: number; ageMax?: number; creativeText?: string;
   adAccountId?: string; adAccountCurrency?: string; productId?: string; publicationId?: string; totalEurCents?: number; mgaPerEur?: number;
 }
+interface LinkedOrder {_id:string;totalAmount:number;currency:string;status:string;paymentStatus?:string}
+interface OrderAssociations {linked:LinkedOrder[];available:LinkedOrder[];verifiedOrders:number;totals:{MGA:number;EUR:number}}
 interface AdAccount { id: string; name: string; currency: string | null; accountStatus: number | null; }
 const errorText = (error: unknown) => {
   if (axios.isAxiosError(error) && typeof error.response?.data?.message === 'string') return error.response.data.message;
@@ -45,6 +47,16 @@ export function MarketingPanel() {
   const refresh=async()=>{const [d,o]=await Promise.all([api.get<Draft[]>('/shop/marketing/drafts'),api.get<NonNullable<typeof overview>>('/shop/marketing/overview')]);setDrafts(d.data);setOverview(o.data);};
   const [sandbox,setSandbox]=useState<{enabled:boolean;accountId:string|null}|null>(null);
   const [metrics,setMetrics]=useState<Record<string,{hasData:boolean;status:string|null;impressions:number|null;reach:number|null;clicks:number|null;spend:number|null;ctr:number|null;cpc:number|null;cpm:number|null}>>({});
+  const [orderLinks,setOrderLinks]=useState<Record<string,OrderAssociations>>({});
+  const [selectedOrders,setSelectedOrders]=useState<Record<string,string>>({});
+  const showOrderLinks=async(d:Draft,orderId?:string,action?:'link'|'unlink')=>{
+    if(busy)return;setBusy(true);setError('');
+    try{
+      if(action&&orderId)await api.post('/shop/marketing/drafts/'+d._id+'/order-links',{orderId,action});
+      const {data}=await api.get<OrderAssociations>('/shop/marketing/drafts/'+d._id+'/order-links');
+      setOrderLinks(old=>({...old,[d._id]:data}));setSelectedOrders(old=>({...old,[d._id]:''}));
+    }catch(e){setError(errorText(e));}finally{setBusy(false);}
+  };
   const [fee,setFee]=useState('10');
   const [fxDate,setFxDate]=useState('');
   const [busy, setBusy] = useState(false);
@@ -166,6 +178,13 @@ export function MarketingPanel() {
       </div>}
       {d.sandboxCampaignId&&<div className="mt-3 space-y-2"><p className="text-xs break-all">Campagne Meta : {d.sandboxCampaignId}</p><button type="button" disabled={busy||!userToken||!sandbox?.enabled} onClick={()=>void readMetrics(d)} className="rounded-full border px-4 py-2 text-sm">Lire les statistiques Sandbox</button>
       {metrics[d._id]&&<div className="text-xs space-y-1"><p>Statut Meta : {metrics[d._id].status??'—'} · données test sur 30 jours</p>{metrics[d._id].hasData?<p>Impressions : {metrics[d._id].impressions??'—'} · Portée : {metrics[d._id].reach??'—'} · Clics : {metrics[d._id].clicks??'—'} · Dépenses : {metrics[d._id].spend??'—'} EUR · CTR : {metrics[d._id].ctr??'—'} % · CPC : {metrics[d._id].cpc??'—'} EUR · CPM : {metrics[d._id].cpm??'—'} EUR</p>:<p>Aucune donnée retournée.</p>}</div>}</div>}
+      <div className="mt-3 space-y-2 border-t pt-3"><button type="button" disabled={busy} onClick={()=>void showOrderLinks(d)} className="rounded-full border px-4 py-2 text-sm">Commandes associées manuellement</button>
+      {orderLinks[d._id]&&<div className="space-y-2 text-sm"><p className="text-xs text-slate-600">Association de test uniquement, pas une attribution publicitaire Meta ni une preuve de vente générée par cette campagne.</p>
+      <label className="block">Commande<select className={field} value={selectedOrders[d._id]??''} onChange={e=>setSelectedOrders(old=>({...old,[d._id]:e.target.value}))}><option value="">Sélectionner une commande</option>{orderLinks[d._id].available.map(o=><option key={o._id} value={o._id}>{o._id.slice(-8)} · {formatMoney(o.totalAmount,o.currency)} · {o.status}</option>)}</select></label>
+      <button type="button" disabled={busy||!selectedOrders[d._id]} onClick={()=>void showOrderLinks(d,selectedOrders[d._id],'link')} className="rounded-full border px-4 py-2">Associer manuellement</button>
+      {orderLinks[d._id].linked.map(o=><div key={o._id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-2"><span>{o._id.slice(-8)} · {formatMoney(o.totalAmount,o.currency)}</span><button type="button" disabled={busy} onClick={()=>void showOrderLinks(d,o._id,'unlink')} className="rounded-full border px-3 py-1">Dissocier</button></div>)}
+      <p>Commandes associées avec paiement vérifié : {orderLinks[d._id].verifiedOrders}. Montants : {formatMoney(orderLinks[d._id].totals.MGA,'MGA')} · {formatMoney(orderLinks[d._id].totals.EUR,'EUR')} (non attribués à Meta).</p>
+      </div>}</div>
       </article>)}
     </section>
   </div>;
