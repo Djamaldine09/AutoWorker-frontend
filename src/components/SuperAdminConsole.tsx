@@ -160,6 +160,26 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
   const [search, setSearch] = useState('');
   const [overview, setOverview] = useState<PlatformOverview | null>(null);
   const [shops, setShops] = useState<ManagedShop[]>([]);
+  const [bindingShop,setBindingShop]=useState('');
+  const [bindingAccount,setBindingAccount]=useState('');
+  const [bindingConfirmed,setBindingConfirmed]=useState(false);
+  const [bindingBusy,setBindingBusy]=useState(false);
+  const [bindingStatus,setBindingStatus]=useState<{enabled:boolean;accountId:string|null;connectedPageId:string|null;message:string}|null>(null);
+  const [bindingMessage,setBindingMessage]=useState('');
+  const checkBinding=async()=>{
+    if(!bindingShop||bindingBusy)return;
+    setBindingBusy(true);setBindingMessage('');setBindingStatus(null);
+    try{const {data}=await api.get<NonNullable<typeof bindingStatus>>('/admin/marketing/sandbox/shops/'+encodeURIComponent(bindingShop));setBindingStatus(data);setBindingAccount(data.accountId??'');}
+    catch(e){setBindingMessage(getErrorMessage(e));}finally{setBindingBusy(false);}
+  };
+  const saveBinding=async(event:FormEvent<HTMLFormElement>)=>{
+    event.preventDefault();
+    if(!bindingShop||!bindingStatus?.connectedPageId||!bindingConfirmed||bindingBusy)return;
+    setBindingBusy(true);setBindingMessage('');
+    try{const {data}=await api.post<NonNullable<typeof bindingStatus>>('/admin/marketing/sandbox/shops/'+encodeURIComponent(bindingShop),{accountId:bindingAccount.trim(),confirmedSandbox:true});setBindingStatus(data);setBindingConfirmed(false);setBindingMessage('Association enregistrée. Le commerçant doit ensuite autoriser Meta et choisir ce compte.');}
+    catch(e){setBindingMessage(getErrorMessage(e));}finally{setBindingBusy(false);}
+  };
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -319,6 +339,17 @@ export function SuperAdminConsole({ name, onLogout }: { name: string; email: str
 
       {tab === 'sandbox' && <section className="space-y-4 rounded-2xl border border-slate-200 p-4">
         <h2 className="font-semibold">Meta Sandbox — Administration</h2>
+        <form onSubmit={saveBinding} className="space-y-3 rounded-2xl border p-4">
+          <h3 className="font-semibold">Configuration Sandbox des boutiques</h3>
+          <p className="text-sm text-slate-600">Associez uniquement un véritable compte Sandbox dédié, distinct du compte administrateur. Aucune diffusion. La Page est récupérée automatiquement depuis la boutique.</p>
+          <label className="block text-sm">Boutique<select disabled={bindingBusy} required value={bindingShop} onChange={e=>{setBindingShop(e.target.value);setBindingStatus(null);setBindingAccount('');setBindingConfirmed(false);setBindingMessage('');}} className="mt-1 w-full rounded-full border p-3"><option value="">Sélectionner une boutique</option>{shops.filter(shop=>shop.status==='active').map(shop=><option key={shop.id} value={shop.id}>{shop.name}</option>)}</select></label>
+          <button type="button" disabled={!bindingShop||bindingBusy} onClick={()=>void checkBinding()} className="rounded-full border px-4 py-2 text-sm disabled:opacity-50">Vérifier la boutique</button>
+          {bindingStatus&&<><p className="text-sm">Page Facebook connectée : {bindingStatus.connectedPageId??'Aucune'}</p><p className="text-sm">{bindingStatus.message}</p>
+          <label className="block text-sm">Compte Sandbox dédié<input required pattern="act_[0-9]+" disabled={bindingBusy} value={bindingAccount} onChange={e=>{setBindingAccount(e.target.value);setBindingConfirmed(false);}} placeholder="act_..." className="mt-1 w-full rounded-full border p-3"/></label>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={bindingConfirmed} disabled={bindingBusy} onChange={e=>setBindingConfirmed(e.target.checked)}/>Je confirme que ce compte et cette Page sont réservés aux tests Sandbox Meta de cette boutique.</label>
+          <button disabled={bindingBusy||!bindingStatus.connectedPageId||!bindingConfirmed||!/^act_[0-9]+$/.test(bindingAccount.trim())} className="rounded-full bg-[#21152f] px-4 py-2 text-white disabled:opacity-50">Enregistrer l'association Sandbox</button></>}
+          {bindingMessage&&<p role="status" className="text-sm break-words">{bindingMessage}</p>}
+        </form>
         <p className="text-sm text-slate-600">Campagnes, ensembles et annonces de test en pause uniquement. Budget fictif, aucune diffusion.</p>
         <button type="button" disabled={sandboxBusy} onClick={()=>void loadSandbox()} className="rounded-xl bg-[#21152f] px-4 py-2 text-white disabled:opacity-50">Vérifier le compte Sandbox</button>
         {sandbox && <form onSubmit={createSandbox} className="space-y-3">
