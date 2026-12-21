@@ -1,4 +1,5 @@
 import { MarketingPanel } from './components/MarketingPanel';
+import { PayoutPanel } from './components/PayoutPanel';
 import { AssistantSettings } from './components/AssistantSettings';
 import { ClientsCrm } from './components/ClientsCrm';
 import { ShopDashboard } from './components/ShopDashboard';
@@ -82,6 +83,7 @@ type Section =
   | 'comments'
   | 'settings'
   | 'billing'
+  | 'wallet'
   | 'marketing'
   | 'meta-imports'
   | 'admin';
@@ -102,6 +104,7 @@ const ownerNavigation: NavigationItem[] = [
   { id: 'comments', label: 'Commentaires', icon: MessageCircle },
   { id: 'assistant', label: 'Assistant IA', icon: Bot },
   { id: 'settings', label: 'Paramètres boutique', icon: Settings2 },
+  { id: 'wallet', label: 'Portefeuille', icon: CreditCard },
   { id: 'billing', label: 'Abonnement', icon: CreditCard },
   { id: 'meta-imports', label: 'Publications Meta', icon: Sparkles },
 ];
@@ -131,6 +134,7 @@ const sectionContent: Record<Section, { title: string; description: string }> = 
     title: 'Paramètres boutique',
     description: 'Configurez vos intégrations, vos livraisons et vos collaborateurs.',
   },
+  wallet: { title: 'Portefeuille', description: 'Configurez votre compte Mobile Money et testez les reversements.' },
   billing: {
     title: 'Abonnement',
     description: 'Choisissez une offre et gérez votre abonnement.',
@@ -706,6 +710,8 @@ function App() {
             <AssistantSettings />
           ) : activeSection === 'settings' ? (
             <ShopSettingsPanel />
+          ) : activeSection === 'wallet' && user.role === 'shop_owner' ? (
+            <PayoutPanel />
           ) : activeSection === 'billing' ? (
             <BillingPanel />
           ) : activeSection === 'marketing' && user.role === 'shop_owner' ? (
